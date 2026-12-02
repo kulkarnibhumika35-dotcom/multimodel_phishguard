@@ -44,7 +44,7 @@ class AnalyzeRequest(BaseModel):
 
         trimmed = v.strip()
         if not trimmed:
-            raise ValueError("Screenshot payload cannot be empty.")
+            return None
 
         if len(trimmed) > MAX_SCREENSHOT_BASE64_LENGTH:
             raise ValueError(
@@ -120,7 +120,20 @@ class ExplanationDetails(BaseModel):
 
 
 class AnalysisResponse(BaseModel):
-    """Response payload representing an analysis record."""
+    """Response payload representing an analysis record.
+
+    Probability Semantics:
+    - `class_probabilities`: Contains the native probability distribution of the active governing classifier:
+      * Multimodal full / disagreement review (2 classes): {"unverified_candidate": float, "phishing": float}
+      * URL fallback / preemption (3 classes): {"legitimate": float, "phishing": float, "malware_distribution": float}
+      * Model unavailable: None
+      * INVARIANT: "unverified_candidate" is NEVER duplicated into "legitimate".
+      * INVARIANT: URL model's full 3-class distribution is always preserved in `url_model_result`.
+    - `threat_category`: Authoritative final classification.
+    - `explanation`: Detailed SHAP explanations. Explicitly tagged with `explainer_model`.
+      When `model_routing` is `"multimodal_full"` or `"multimodal_disagreement_review"`, indicates
+      that multimodal SHAP is not implemented and contained top features reflect URL-model lexical attributions only.
+    """
 
     id: int
     url: str
@@ -142,6 +155,7 @@ class AnalysisResponse(BaseModel):
     multimodal_model_result: Optional[dict[str, Any]] = None
     model_routing: Optional[str] = "url_model_fallback"
     is_shadow_mode: Optional[bool] = True
+    ambiguity_flag: Optional[bool] = False
     fallback_reason: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -182,6 +196,8 @@ class AnalysisResponse(BaseModel):
                     data["model_routing"] = telem.get("model_routing", "url_model_fallback")
                 if "is_shadow_mode" not in data:
                     data["is_shadow_mode"] = telem.get("is_shadow_mode", True)
+                if "ambiguity_flag" not in data:
+                    data["ambiguity_flag"] = telem.get("ambiguity_flag", False)
                 if "fallback_reason" not in data:
                     data["fallback_reason"] = telem.get("fallback_reason")
                 if "confidence" not in data:

@@ -178,7 +178,9 @@ class TestScenario1MultimodalClass0Candidate:
         assert res.threat_category != "legitimate"  # Never map to legitimate!
         assert res.class_probabilities["unverified_candidate"] == 0.93
         assert res.class_probabilities["phishing"] == 0.07
-        assert res.class_probabilities["legitimate"] == 0.93  # Additive alias preserved
+        assert "legitimate" not in res.class_probabilities  # Never duplicate candidate into legitimate!
+        assert "malware_distribution" not in res.class_probabilities  # Never inject malware into 2-class multimodal!
+        assert res.multimodal_model_result["malware_note"] == "Not scored by the multimodal model"
 
     def test_extension_renders_candidate_semantics_not_safe(self):
         backend_data = {
@@ -193,9 +195,7 @@ class TestScenario1MultimodalClass0Candidate:
             "is_shadow_mode": True,
             "class_probabilities": {
                 "unverified_candidate": 0.93,
-                "legitimate": 0.93,
                 "phishing": 0.07,
-                "malware_distribution": 0.0,
             },
             "top_features": [
                 {
@@ -284,9 +284,7 @@ class TestScenario2MultimodalClass1Phishing:
             "is_shadow_mode": True,
             "class_probabilities": {
                 "unverified_candidate": 0.15,
-                "legitimate": 0.15,
                 "phishing": 0.85,
-                "malware_distribution": 0.0,
             },
         }
 
@@ -505,9 +503,10 @@ class TestScenario7ProbabilityAndLabelConsistency:
         assert "shield-safe" not in dom["shieldClasses"]
         assert "notice-safe" not in dom["noticeClasses"]
 
-    def test_additive_alias_preserves_legacy_compatibility(
+    def test_multimodal_class_probabilities_strictly_isolated(
         self, mock_url_features, sample_png_b64
     ):
+        """Verify unverified_candidate is NEVER duplicated into legitimate."""
         arbiter = DecisionArbiter()
         url_model = MagicMock()
         url_model.predict.return_value = np.array([0])
@@ -525,12 +524,68 @@ class TestScenario7ProbabilityAndLabelConsistency:
             screenshot_base64=sample_png_b64,
         )
 
-        # Legacy consumers looking for 'legitimate' key must receive the probability
-        assert "legitimate" in res.class_probabilities
-        assert res.class_probabilities["legitimate"] == 0.94
-        # New consumers looking for 'unverified_candidate' key must also receive it
-        assert "unverified_candidate" in res.class_probabilities
+        # Invariant 1: Top-level class_probabilities is strictly 2-class multimodal distribution
+        assert set(res.class_probabilities.keys()) == {"unverified_candidate", "phishing"}
+        assert "legitimate" not in res.class_probabilities
+        assert "malware_distribution" not in res.class_probabilities
         assert res.class_probabilities["unverified_candidate"] == 0.94
-        # Primary threat category is unequivocally unverified_candidate
+        assert res.class_probabilities["phishing"] == 0.06
+        assert round(sum(res.class_probabilities.values()), 4) == 1.0
+
+        # Invariant 2: Malware display note
+        assert res.multimodal_model_result["malware_note"] == "Not scored by the multimodal model"
+
+        # Invariant 3: URL model's actual malware probability is retained in diagnostic telemetry
+        assert res.url_model_result["probabilities"]["malware_distribution"] == 0.02
+
+        # Invariant 4: Threat category is authoritative
         assert res.threat_category == "unverified_candidate"
+
+
+# ── Regression Tests: Multi-Model SHAP Explanation Semantics ──────────
+
+class TestMultiModelExplanationSemantics:
+    """Verify explanation object never claims URL SHAP explains multimodal decisions."""
+
+    def test_multimodal_explanation_never_claims_legitimate(self, tmp_path, monkeypatch):
+        from backend.database.session import create_db_engine, init_db
+        from backend.services.analyzer import analyze_url
+        from tests.test_end_to_end_validation import create_valid_test_screenshot_b64
+
+        db_file = str(tmp_path / "expl_test.db")
+        monkeypatch.setenv("PHISHGUARD_DB_PATH", db_file)
+        engine = create_db_engine(db_file)
+        init_db(engine_override=engine)
+
+        from sqlalchemy.orm import sessionmaker
+        SessionLocal = sessionmaker(bind=engine)
+
+        screenshot = create_valid_test_screenshot_b64(300, 200, (180, 180, 180))
+        with SessionLocal() as db:
+            record = analyze_url(
+                url="https://www.wikipedia.org",
+                db=db,
+                screenshot_base64=screenshot,
+            )
+
+            # Invariant 1: Top-level classification
+            assert record.threat_category == "unverified_candidate"
+            assert record.model_routing == "multimodal_full"
+
+            # Invariant 2: Top-level class_probabilities contains no 'legitimate' key
+            assert "legitimate" not in record.class_probabilities
+            assert "unverified_candidate" in record.class_probabilities
+
+            # Invariant 3: Explanation object semantics
+            expl = record.explanation
+            assert expl is not None
+            assert expl["explainer_model"] == "url_model"
+            assert expl["explains"] == "url_model_sub_verdict"
+            assert expl["governing_model"] == "multimodal_model"
+            assert expl["governing_threat_category"] == "unverified_candidate"
+            assert expl["target_class_name"] is None  # NEVER "legitimate" for a multimodal candidate!
+            assert expl["multimodal_explanation"] is None
+            assert "Multimodal visual-lexical SHAP explanations are not implemented" in expl["multimodal_explanation_note"]
+
+        engine.dispose()
 

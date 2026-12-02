@@ -794,24 +794,30 @@ class TestScreenshotAnalysisAPI:
         assert data["visual_features"] is None
 
     @pytest.mark.anyio
-    async def test_rejects_empty_screenshot_string(self, client):
-        """Verify empty string screenshot payload returns 422."""
+    async def test_accepts_empty_screenshot_string_as_url_fallback(self, client):
+        """Verify empty string screenshot payload uses URL-only fallback with 200 OK."""
         resp = await client.post(
             "/analyze",
             json={"url": "https://www.wikipedia.org/", "screenshot_base64": ""},
         )
-        assert resp.status_code == 422
-        errors = resp.json().get("detail", [])
-        assert any("empty" in str(err).lower() for err in errors)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["visual_status"] == "not_provided"
+        assert data["visual_features"] is None
+        assert data["model_routing"] == "url_model_fallback"
 
     @pytest.mark.anyio
-    async def test_rejects_whitespace_screenshot_string(self, client):
-        """Verify whitespace string screenshot payload returns 422."""
+    async def test_accepts_whitespace_screenshot_string_as_url_fallback(self, client):
+        """Verify whitespace string screenshot payload uses URL-only fallback with 200 OK."""
         resp = await client.post(
             "/analyze",
             json={"url": "https://www.wikipedia.org/", "screenshot_base64": "   \n\t  "},
         )
-        assert resp.status_code == 422
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["visual_status"] == "not_provided"
+        assert data["visual_features"] is None
+        assert data["model_routing"] == "url_model_fallback"
 
     @pytest.mark.anyio
     async def test_rejects_invalid_base64_payload(self, client):

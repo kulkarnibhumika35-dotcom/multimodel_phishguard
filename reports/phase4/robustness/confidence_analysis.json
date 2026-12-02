@@ -1,0 +1,55 @@
+{
+  "url_model_confidence": {
+    "distribution": {
+      "mean": 0.978889038221108,
+      "std": 0.056299650744096215,
+      "min": 0.5623333333333332,
+      "q25": 0.99,
+      "median": 1.0,
+      "q75": 1.0,
+      "max": 1.0,
+      "iqr": 0.010000000000000009
+    },
+    "high_confidence_errors_ge_80": 103,
+    "low_confidence_correct_lt_65": 2,
+    "mean_confidence_when_correct": 0.959344747588849,
+    "mean_confidence_when_incorrect": 0.9978640776699029
+  },
+  "visual_model_confidence": {
+    "distribution": {
+      "mean": 0.7904433497536945,
+      "std": 0.15054455770325986,
+      "min": 0.5,
+      "q25": 0.66,
+      "median": 0.81,
+      "q75": 0.91,
+      "max": 1.0,
+      "iqr": 0.25
+    },
+    "high_confidence_errors_ge_80": 12,
+    "low_confidence_correct_lt_65": 36,
+    "mean_confidence_when_correct": 0.8048214285714286,
+    "mean_confidence_when_incorrect": 0.7214285714285715
+  },
+  "multimodal_model_confidence": {
+    "distribution": {
+      "mean": 0.9472906403940886,
+      "std": 0.08420889431800617,
+      "min": 0.62,
+      "q25": 0.94,
+      "median": 0.98,
+      "q75": 1.0,
+      "max": 1.0,
+      "iqr": 0.06000000000000005
+    },
+    "high_confidence_errors_ge_80": 0,
+    "low_confidence_correct_lt_65": 3,
+    "mean_confidence_when_correct": 0.9486138613861387,
+    "mean_confidence_when_incorrect": 0.68
+  },
+  "methodological_notes": [
+    "Probabilities represent raw tree-ensemble vote shares (predict_proba), NOT calibrated Bayesian posterior probabilities.",
+    "No threshold shifting or uncertainty calibration has been applied.",
+    "Uncertainty quantification (e.g., conformal prediction or MC dropout) is not implemented in current codebase."
+  ]
+}

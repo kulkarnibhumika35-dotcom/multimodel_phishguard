@@ -189,6 +189,7 @@ def compute_statistics(records: list[dict[str, Any]]) -> dict[str, Any]:
     phishing = 0
     legitimate = 0
     unverified_candidate = 0
+    model_disagreement = 0
     malware = 0
     unavailable = 0
 
@@ -212,6 +213,8 @@ def compute_statistics(records: list[dict[str, Any]]) -> dict[str, Any]:
             malware += 1
         elif prediction in (1, "1") or threat_cat in ("phishing", "1"):
             phishing += 1
+        elif threat_cat == "suspicious_model_disagreement" or routing == "multimodal_disagreement_review":
+            model_disagreement += 1
         elif threat_cat in ("unverified_candidate", "candidate") or (prediction in (0, "0") and routing == "multimodal_full"):
             unverified_candidate += 1
         elif prediction in (0, "0") or threat_cat in ("legitimate", "0"):
@@ -229,7 +232,7 @@ def compute_statistics(records: list[dict[str, Any]]) -> dict[str, Any]:
         if vis_status == "extracted":
             screenshot_success_count += 1
 
-        if routing == "multimodal_full":
+        if routing in ("multimodal_full", "multimodal_disagreement_review"):
             multimodal_count += 1
         elif routing in ("url_model_fallback", "url_malware_preempted") or not routing:
             url_fallback_count += 1
@@ -242,6 +245,7 @@ def compute_statistics(records: list[dict[str, Any]]) -> dict[str, Any]:
         "phishing": phishing,
         "legitimate": legitimate,
         "unverified_candidate": unverified_candidate,
+        "model_disagreement": model_disagreement,
         "malware": malware,
         "unavailable": unavailable,
         "threat_total": phishing + malware,
@@ -267,6 +271,8 @@ def _format_category(rec: dict[str, Any]) -> str:
         return "Malware Distribution"
     if cat in ("phishing", "1") or pred in (1, "1"):
         return "Phishing"
+    if cat == "suspicious_model_disagreement" or routing == "multimodal_disagreement_review":
+        return "Suspicious — Model Disagreement"
     if cat in ("unverified_candidate", "candidate") or (pred in (0, "0") and routing == "multimodal_full"):
         return "Unverified Candidate"
     if cat in ("legitimate", "0") or pred in (0, "0"):
@@ -282,9 +288,10 @@ def _prediction_label(
 ) -> str:
     """Convert raw prediction value to a display label.
 
-    Supports four classes:
+    Supports four classes plus model disagreement:
     - Legitimate: ✅ Legitimate
     - Unverified Candidate: 🔍 Unverified Candidate
+    - Suspicious — Model Disagreement: ⚠️ Suspicious — Model Disagreement
     - Phishing: 🚨 Phishing
     - Malware Distribution: ☣️ Malware Distribution
     - model_unavailable / None: ⏳ Unavailable
@@ -298,6 +305,8 @@ def _prediction_label(
         return "☣️ Malware Distribution"
     if prediction in (1, "1") or cat in ("phishing", "1"):
         return "🚨 Phishing"
+    if cat == "suspicious_model_disagreement" or route == "multimodal_disagreement_review":
+        return "⚠️ Suspicious — Model Disagreement"
     if cat in ("unverified_candidate", "candidate") or (prediction in (0, "0") and route == "multimodal_full"):
         return "🔍 Unverified Candidate"
     if prediction in (0, "0") or cat in ("legitimate", "0"):
@@ -321,6 +330,8 @@ def _threat_category_label(
         return "Malware Distribution"
     if cat in ("phishing", "1") or prediction in (1, "1"):
         return "Phishing"
+    if cat == "suspicious_model_disagreement" or route == "multimodal_disagreement_review":
+        return "Suspicious — Model Disagreement"
     if cat in ("unverified_candidate", "candidate") or (prediction in (0, "0") and route == "multimodal_full"):
         return "Unverified Candidate"
     if cat in ("legitimate", "0") or prediction in (0, "0"):
@@ -333,6 +344,8 @@ def _format_routing_label(routing: str | None) -> str:
     r = str(routing or "").strip().lower()
     if r == "multimodal_full":
         return "Multimodal Full (51 Feat)"
+    if r == "multimodal_disagreement_review":
+        return "Disagreement Review"
     if r == "url_model_fallback":
         return "URL Fallback (20 Feat)"
     if r == "url_malware_preempted":
@@ -408,6 +421,10 @@ def filter_records(
             if _format_category(r).lower() == target
             or (target == "malware" and _format_category(r).lower() == "malware distribution")
             or (target in ("candidate", "unverified") and _format_category(r).lower() == "unverified candidate")
+            or (
+                target in ("suspicious_model_disagreement", "model disagreement", "disagreement")
+                and _format_category(r).lower() == "suspicious — model disagreement"
+            )
         ]
 
     # 3. Status filter
@@ -485,6 +502,9 @@ def prepare_four_class_distribution(records: list[dict[str, Any]]) -> pd.DataFra
         stats["phishing"],
         stats["malware"],
     ]
+    if stats["model_disagreement"] > 0:
+        categories.append("Suspicious — Model Disagreement")
+        counts.append(stats["model_disagreement"])
     if stats["unavailable"] > 0:
         categories.append("Unavailable")
         counts.append(stats["unavailable"])
@@ -554,17 +574,23 @@ def prepare_model_routing_distribution(records: list[dict[str, Any]]) -> pd.Data
         "Malware Preempted": 0,
         "Model Unavailable": 0,
     }
+    disagreement_count = 0
     for rec in records:
         status = rec.get("analysis_status")
         routing = rec.get("model_routing")
         if status == "model_unavailable" or routing == "model_unavailable":
             routes["Model Unavailable"] += 1
+        elif routing == "multimodal_disagreement_review":
+            disagreement_count += 1
         elif routing == "multimodal_full":
             routes["Multimodal Full (51 Feat)"] += 1
         elif routing == "url_malware_preempted":
             routes["Malware Preempted"] += 1
         else:
             routes["URL Fallback (20 Feat)"] += 1
+
+    if disagreement_count > 0:
+        routes["Disagreement Review"] = disagreement_count
 
     return pd.DataFrame({"Routing Path": list(routes.keys()), "Count": list(routes.values())})
 
@@ -619,7 +645,7 @@ def prepare_model_disagreement_statistics(records: list[dict[str, Any]]) -> dict
             preempted += 1
             disagreed += 1
             breakdown["Malware Preemption"] += 1
-        elif routing == "multimodal_full" and url_res and multi_res:
+        elif routing in ("multimodal_full", "multimodal_disagreement_review") and url_res and multi_res:
             total_multi += 1
             url_pred = url_res.get("prediction")
             multi_pred = multi_res.get("prediction")
@@ -815,6 +841,13 @@ def _render_latest_analysis_card(data: dict[str, Any]) -> None:
         status_title = "🚨 Phishing Detected"
         header_color = "#ff4060"
         summary_msg = "HIGH RISK: Deceptive domain, credential harvesting indicators, or suspicious structure detected."
+    elif cat == "suspicious_model_disagreement" or routing == "multimodal_disagreement_review":
+        status_title = "⚠️ Suspicious — Model Disagreement"
+        header_color = "#ffab00"
+        summary_msg = (
+            "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. "
+            "Exercise caution before entering credentials."
+        )
     elif cat in ("unverified_candidate", "candidate") or (pred in (0, "0") and routing == "multimodal_full"):
         status_title = "🔍 Unverified Candidate Domain"
         header_color = "#38bdf8"
@@ -849,26 +882,38 @@ def _render_latest_analysis_card(data: dict[str, Any]) -> None:
     probs = data.get("class_probabilities") or data.get("probabilities")
     if probs and isinstance(probs, dict):
         is_candidate_eval = (
-            cat in ("unverified_candidate", "candidate")
+            cat in ("unverified_candidate", "candidate", "suspicious_model_disagreement")
             or "unverified_candidate" in probs
-            or routing == "multimodal_full"
+            or routing in ("multimodal_full", "multimodal_disagreement_review")
         )
-        legit_label = "🔍 Candidate" if is_candidate_eval else "✅ Legitimate"
         legit_val = float(probs.get("unverified_candidate") if is_candidate_eval and "unverified_candidate" in probs else probs.get("legitimate", 0.0))
         phish_val = float(probs.get("phishing", 0.0))
         malware_val = float(probs.get("malware_distribution", probs.get("malware", 0.0)))
 
-        st.markdown("##### 📈 Class Probability Breakdown")
-        pcol1, pcol2, pcol3 = st.columns(3)
-        with pcol1:
-            st.metric(legit_label, f"{legit_val:.1%}")
-            st.progress(min(max(legit_val, 0.0), 1.0))
-        with pcol2:
-            st.metric("🚨 Phishing", f"{phish_val:.1%}")
-            st.progress(min(max(phish_val, 0.0), 1.0))
-        with pcol3:
-            st.metric("☣️ Malware Distribution", f"{malware_val:.1%}")
-            st.progress(min(max(malware_val, 0.0), 1.0))
+        if is_candidate_eval or "unverified_candidate" in probs:
+            st.markdown("##### 📈 Class Probability Breakdown (Multimodal 2-Class Model)")
+            pcol1, pcol2, pcol3 = st.columns(3)
+            with pcol1:
+                st.metric("🔍 Unverified Candidate", f"{legit_val:.1%}")
+                st.progress(min(max(legit_val, 0.0), 1.0))
+            with pcol2:
+                st.metric("🚨 Phishing", f"{phish_val:.1%}")
+                st.progress(min(max(phish_val, 0.0), 1.0))
+            with pcol3:
+                st.metric("☣️ Malware Distribution", "Not scored")
+                st.caption("Not scored by the multimodal model. (URL model pre-screening negative)")
+        else:
+            st.markdown("##### 📈 Class Probability Breakdown (URL 3-Class Model)")
+            pcol1, pcol2, pcol3 = st.columns(3)
+            with pcol1:
+                st.metric("✅ Legitimate", f"{legit_val:.1%}")
+                st.progress(min(max(legit_val, 0.0), 1.0))
+            with pcol2:
+                st.metric("🚨 Phishing", f"{phish_val:.1%}")
+                st.progress(min(max(phish_val, 0.0), 1.0))
+            with pcol3:
+                st.metric("☣️ Malware Distribution", f"{malware_val:.1%}")
+                st.progress(min(max(malware_val, 0.0), 1.0))
 
     # SHAP Top Features & Explanation
     top_feats = data.get("top_features")
@@ -877,7 +922,11 @@ def _render_latest_analysis_card(data: dict[str, Any]) -> None:
         top_feats = expl_data.get("top_features")
 
     if top_feats and isinstance(top_feats, list):
-        st.markdown("##### 🧬 Top Contributing Indicators (TreeSHAP Attributions)")
+        if routing in ("multimodal_full", "multimodal_disagreement_review"):
+            st.markdown("##### 🧬 Top Contributing Indicators (URL Model Lexical SHAP)")
+            st.caption("ℹ️ *Note: Indicators reflect feature attributions from the standalone URL classifier for lexical context. Multimodal SHAP explanations are not implemented.*")
+        else:
+            st.markdown("##### 🧬 Top Contributing Indicators (TreeSHAP Attributions)")
         for feat in top_feats:
             fn = feat.get("feature_name", "feature")
             fv = feat.get("feature_value", "")
@@ -967,14 +1016,29 @@ def main() -> None:
 
         category_filter = st.selectbox(
             "Threat Category",
-            options=["All", "Legitimate", "Unverified Candidate", "Phishing", "Malware Distribution", "Unavailable"],
+            options=[
+                "All",
+                "Legitimate",
+                "Unverified Candidate",
+                "Suspicious — Model Disagreement",
+                "Phishing",
+                "Malware Distribution",
+                "Unavailable",
+            ],
             index=0,
-            help="Filter by classified threat category (4-class system)",
+            help="Filter by classified threat category (4-class + disagreement review)",
         )
 
         routing_filter = st.selectbox(
             "Model Routing",
-            options=["All", "multimodal_full", "url_model_fallback", "url_malware_preempted", "model_unavailable"],
+            options=[
+                "All",
+                "multimodal_full",
+                "multimodal_disagreement_review",
+                "url_model_fallback",
+                "url_malware_preempted",
+                "model_unavailable",
+            ],
             index=0,
             help="Filter by decision pipeline routing",
         )
@@ -1104,6 +1168,11 @@ def main() -> None:
         "ℹ️ *Experimental Models Notice: Multimodal fusion (51 canonical features) and visual screenshot feature extraction "
         "are experimental shadow-mode capabilities. Unverified candidate domains have NOT been independently verified as safe.*"
     )
+    if stats["model_disagreement"] > 0:
+        st.warning(
+            f"⚠️ **{stats['model_disagreement']} record(s) flagged under Suspicious — Model Disagreement:** "
+            "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. Exercise caution before entering credentials."
+        )
     if stats["unavailable"] > 0:
         st.caption(f"⏳ *{stats['unavailable']} record(s) recorded under model_unavailable status.*")
 
@@ -1219,7 +1288,17 @@ def main() -> None:
             with rcol3:
                 st.markdown("**Shadow Mode:** `Active 🛡️`")
 
-            # Fallback or preemption advisory
+            # Fallback, disagreement warning, or preemption advisory
+            if (
+                str(selected_rec.get("threat_category") or "").lower() == "suspicious_model_disagreement"
+                or selected_rec.get("model_routing") == "multimodal_disagreement_review"
+            ):
+                st.warning(
+                    "⚠️ **Suspicious — Model Disagreement:** "
+                    "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. "
+                    "Exercise caution before entering credentials."
+                )
+
             fallback_reason = selected_rec.get("fallback_reason")
             if fallback_reason:
                 st.info(f"ℹ️ **Routing Reason / Fallback:** {fallback_reason}")
@@ -1356,7 +1435,11 @@ def main() -> None:
                 top_feats = expl_data.get("top_features")
 
             if top_feats and isinstance(top_feats, list):
-                st.markdown("##### 🧬 Top Contributing Indicators (TreeSHAP Attributions)")
+                if selected_rec.get("model_routing") in ("multimodal_full", "multimodal_disagreement_review"):
+                    st.markdown("##### 🧬 Top Contributing Indicators (URL Model Lexical SHAP)")
+                    st.caption("ℹ️ *Note: Indicators reflect feature attributions from the standalone URL classifier for lexical context. Multimodal SHAP explanations are not implemented.*")
+                else:
+                    st.markdown("##### 🧬 Top Contributing Indicators (TreeSHAP Attributions)")
                 for feat in top_feats:
                     fn = feat.get("feature_name", "feature")
                     fv = feat.get("feature_value", "")

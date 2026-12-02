@@ -21,12 +21,27 @@ const assert = require("assert");
 // ── Mock DOM Element Helper ────────────────────────────────────
 function createMockElement(id = "", initialClasses = []) {
   const classList = new Set(initialClasses);
+  const attributes = {};
   return {
     id,
     tagName: "DIV",
     textContent: "",
     innerHTML: "",
+    src: "",
+    disabled: false,
     style: {},
+    setAttribute(name, val) {
+      attributes[name] = String(val);
+      if (name === "src") this.src = String(val);
+    },
+    getAttribute(name) {
+      if (name === "src") return this.src || null;
+      return attributes[name] ?? null;
+    },
+    removeAttribute(name) {
+      delete attributes[name];
+      if (name === "src") this.src = "";
+    },
     classList: {
       add: (...cls) => cls.forEach((c) => classList.add(c)),
       remove: (...cls) => cls.forEach((c) => classList.delete(c)),
@@ -418,9 +433,7 @@ console.log("Test 11: captureVisibleTabScreenshot - Fallback without chrome API"
       is_shadow_mode: true,
       class_probabilities: {
         unverified_candidate: 0.945,
-        legitimate: 0.945,
         phishing: 0.055,
-        malware_distribution: 0.0,
       },
       url_model_result: {
         status: "completed",
@@ -452,6 +465,9 @@ console.log("Test 11: captureVisibleTabScreenshot - Fallback without chrome API"
     assert.strictEqual(els.infoNotice.classList.contains("notice-candidate"), true);
     assert.strictEqual(els.infoNotice.textContent.includes("NOT been independently verified as safe"), true);
     assert.strictEqual(els.probEls.legitLabel.textContent, "Candidate");
+    assert.strictEqual(els.probEls.legitVal.textContent, "94.5%");
+    assert.strictEqual(els.probEls.phishVal.textContent, "5.5%");
+    assert.strictEqual(els.probEls.malwareVal.textContent, "Not scored by the multimodal model");
     assert.strictEqual(els.modelRoutingEl.textContent, "Multimodal Full (51 Feat)");
     assert.strictEqual(els.visualStatusEl.textContent, "Captured (30 Feat)");
     assert.strictEqual(els.shadowAdvisory.classList.contains("hidden"), false);
@@ -588,6 +604,247 @@ console.log("Test 11: captureVisibleTabScreenshot - Fallback without chrome API"
     assert.strictEqual(popupJsSource.includes("chrome.tabs.remove"), false);
     assert.strictEqual(popupJsSource.includes("window.location.replace"), false);
     assert.strictEqual(popupJsSource.includes("window.location.href ="), false);
+  }
+
+  // ── 21. Screenshot Preview: Immediate Display & Graceful Fallback ──────
+  console.log("Test 21: Screenshot Preview Helper - Valid Data URL & Graceful Fallback");
+  {
+    const previewEls = {
+      section: createMockElement("screenshot-preview-section", ["hidden"]),
+      img: createMockElement("screenshot-preview-img", ["hidden"]),
+      messageEl: createMockElement("screenshot-preview-msg"),
+    };
+    const sampleDataUrl =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    const shown = popup.renderScreenshotPreview(sampleDataUrl, previewEls);
+    assert.strictEqual(shown, true);
+    assert.strictEqual(previewEls.section.classList.contains("hidden"), false);
+    assert.strictEqual(previewEls.img.classList.contains("hidden"), false);
+    assert.strictEqual(previewEls.img.src, sampleDataUrl);
+    assert.strictEqual(previewEls.messageEl.textContent, "Screenshot captured for visual analysis");
+    assert.strictEqual(previewEls.messageEl.classList.contains("screenshot-msg-ok"), true);
+
+    // Capture failure (null) gracefully hides image and displays fallback message
+    const fallbackShown = popup.renderScreenshotPreview(null, previewEls);
+    assert.strictEqual(fallbackShown, false);
+    assert.strictEqual(previewEls.section.classList.contains("hidden"), false);
+    assert.strictEqual(previewEls.img.classList.contains("hidden"), true);
+    assert.strictEqual(previewEls.img.src, "");
+    assert.strictEqual(
+      previewEls.messageEl.textContent.includes("falling back to URL-only analysis"),
+      true
+    );
+    assert.strictEqual(previewEls.messageEl.classList.contains("screenshot-msg-warn"), true);
+  }
+
+  // ── 22. End-to-End Workflow: Preview Displays Immediately Before Backend Resolves ──
+  console.log("Test 22: Analyze Workflow - Preview Shown Before Backend Response");
+  {
+    const els = createMockDOMElements();
+    const analyzeBtn = createMockElement("analyze-btn");
+    const loading = createMockElement("loading", ["hidden"]);
+    const loadingText = createMockElement("loading-text");
+    const errorMsg = createMockElement("error-msg", ["hidden"]);
+    const screenshotPreview = {
+      section: createMockElement("screenshot-preview-section", ["hidden"]),
+      img: createMockElement("screenshot-preview-img", ["hidden"]),
+      messageEl: createMockElement("screenshot-preview-msg"),
+    };
+    const sampleDataUrl =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    let resolveFetch;
+    let capturedRequest = null;
+    const mockFetch = (url, opts) => {
+      capturedRequest = { url, body: JSON.parse(opts.body), method: opts.method };
+      return new Promise((resolve) => {
+        resolveFetch = resolve;
+      });
+    };
+
+    const workflowPromise = popup.executeAnalyzeWorkflow({
+      activeUrl: "https://www.wikipedia.org/",
+      captureFn: async () => sampleDataUrl,
+      fetchFn: mockFetch,
+      elements: {
+        analyzeBtn,
+        loading,
+        loadingText,
+        errorMsg,
+        resultSec: els.resultSec,
+        screenshotPreview,
+        renderElements: els,
+      },
+    });
+
+    // Wait a microtask tick for captureFn() to resolve and fetch() to be invoked
+    await new Promise((r) => setTimeout(r, 10));
+
+    // Assert screenshot preview and loading indicator are visible BEFORE backend responds
+    assert.strictEqual(screenshotPreview.section.classList.contains("hidden"), false);
+    assert.strictEqual(screenshotPreview.img.classList.contains("hidden"), false);
+    assert.strictEqual(screenshotPreview.img.src, sampleDataUrl);
+    assert.strictEqual(
+      screenshotPreview.messageEl.textContent,
+      "Screenshot captured for visual analysis"
+    );
+    assert.strictEqual(loading.classList.contains("hidden"), false);
+    assert.strictEqual(
+      loadingText.textContent.includes("multimodal"),
+      true
+    );
+    assert.strictEqual(els.resultSec.classList.contains("hidden"), true);
+    assert.strictEqual(analyzeBtn.disabled, true);
+
+    // Assert existing API contract preserved
+    assert.strictEqual(capturedRequest.url, popup.API_ENDPOINT);
+    assert.strictEqual(capturedRequest.method, "POST");
+    assert.strictEqual(capturedRequest.body.url, "https://www.wikipedia.org/");
+    assert.strictEqual(capturedRequest.body.screenshot_base64, sampleDataUrl);
+
+    // Now resolve backend response
+    resolveFetch({
+      ok: true,
+      json: async () => ({
+        url: "https://www.wikipedia.org/",
+        prediction: 0,
+        threat_category: "unverified_candidate",
+        risk_score: 0.04,
+        analysis_status: "completed",
+        model_routing: "multimodal_full",
+        visual_status: "extracted",
+        is_shadow_mode: true,
+        class_probabilities: { unverified_candidate: 0.96, phishing: 0.04 },
+      }),
+    });
+
+    await workflowPromise;
+
+    assert.strictEqual(loading.classList.contains("hidden"), true);
+    assert.strictEqual(els.resultSec.classList.contains("hidden"), false);
+    assert.strictEqual(screenshotPreview.section.classList.contains("hidden"), false);
+    assert.strictEqual(analyzeBtn.disabled, false);
+  }
+
+  // ── 23. End-to-End Workflow: Capture Failure Gracefully Falls Back to URL-Only ──
+  console.log("Test 23: Analyze Workflow - Capture Failure Graceful URL-Only Fallback");
+  {
+    const els = createMockDOMElements();
+    const analyzeBtn = createMockElement("analyze-btn");
+    const loading = createMockElement("loading", ["hidden"]);
+    const loadingText = createMockElement("loading-text");
+    const errorMsg = createMockElement("error-msg", ["hidden"]);
+    const screenshotPreview = {
+      section: createMockElement("screenshot-preview-section", ["hidden"]),
+      img: createMockElement("screenshot-preview-img", ["hidden"]),
+      messageEl: createMockElement("screenshot-preview-msg"),
+    };
+
+    let capturedBody = null;
+    await popup.executeAnalyzeWorkflow({
+      activeUrl: "https://example.com",
+      captureFn: async () => {
+        throw new Error("Permission denied for active tab");
+      },
+      fetchFn: async (_url, opts) => {
+        capturedBody = JSON.parse(opts.body);
+        return {
+          ok: true,
+          json: async () => ({
+            url: "https://example.com",
+            prediction: 0,
+            threat_category: "legitimate",
+            risk_score: 0.03,
+            analysis_status: "completed",
+            model_routing: "url_model_fallback",
+            visual_status: "not_provided",
+            class_probabilities: { legitimate: 0.97, phishing: 0.02, malware_distribution: 0.01 },
+          }),
+        };
+      },
+      elements: {
+        analyzeBtn,
+        loading,
+        loadingText,
+        errorMsg,
+        resultSec: els.resultSec,
+        screenshotPreview,
+        renderElements: els,
+      },
+    });
+
+    assert.strictEqual(capturedBody.url, "https://example.com");
+    assert.strictEqual("screenshot_base64" in capturedBody, false);
+    assert.strictEqual(screenshotPreview.img.classList.contains("hidden"), true);
+    assert.strictEqual(
+      screenshotPreview.messageEl.textContent.includes("falling back to URL-only analysis"),
+      true
+    );
+    assert.strictEqual(loading.classList.contains("hidden"), true);
+    assert.strictEqual(els.resultSec.classList.contains("hidden"), false);
+    assert.strictEqual(els.modelRoutingEl.textContent, "URL Fallback (20 Feat)");
+  }
+
+  // ── 24. Model Disagreement Render: Amber Warning & Unblended Probabilities ──
+  console.log("Test 24: Full Render - Suspicious Model Disagreement (Amber Warning)");
+  {
+    const els = createMockDOMElements();
+    const data = {
+      url: "https://sub.brand-auth.tk/login",
+      prediction: null,
+      threat_category: "suspicious_model_disagreement",
+      risk_score: 0.05,
+      confidence: 0.95,
+      ambiguity_flag: true,
+      analysis_status: "completed",
+      model_routing: "multimodal_disagreement_review",
+      visual_status: "extracted",
+      is_shadow_mode: true,
+      class_probabilities: {
+        unverified_candidate: 0.95,
+        phishing: 0.05,
+      },
+      url_model_result: {
+        status: "completed",
+        prediction: 1,
+        threat_category: "phishing",
+        probabilities: { legitimate: 0.02, phishing: 0.98, malware_distribution: 0.0 },
+      },
+      visual_model_result: {
+        status: "completed",
+        prediction: 0,
+        threat_category: "unverified_candidate",
+        probabilities: { unverified_candidate: 0.90, phishing: 0.10 },
+      },
+      multimodal_model_result: {
+        status: "completed",
+        prediction: 0,
+        threat_category: "unverified_candidate",
+        probabilities: { unverified_candidate: 0.95, phishing: 0.05 },
+      },
+    };
+
+    popup.renderResult(data, els);
+
+    assert.strictEqual(popup.classifyPredictionState(data), "model_disagreement");
+    assert.strictEqual(els.threatCategoryEl.textContent, "Suspicious — Model Disagreement");
+    assert.strictEqual(els.statusEl.textContent, "Review");
+    assert.strictEqual(els.threatCategoryEl.classList.contains("status-warn"), true);
+    assert.strictEqual(els.statusEl.classList.contains("status-warn"), true);
+    assert.strictEqual(els.shield.classList.contains("shield-warn"), true);
+    assert.strictEqual(els.infoNotice.classList.contains("notice-warn"), true);
+    assert.strictEqual(
+      els.infoNotice.textContent,
+      "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. Exercise caution before entering credentials."
+    );
+    assert.strictEqual(els.modelRoutingEl.textContent, "Disagreement Review");
+    assert.strictEqual(els.probEls.legitLabel.textContent, "Candidate");
+    assert.strictEqual(els.probEls.legitVal.textContent, "95.0%");
+    assert.strictEqual(els.probEls.phishVal.textContent, "5.0%");
+    assert.strictEqual(els.probEls.malwareVal.textContent, "Not scored by the multimodal model");
+    assert.strictEqual(els.subUrlPred.textContent, "Phishing");
+    assert.strictEqual(els.subMultiPred.textContent, "Unverified Candidate");
   }
 
   console.log("=== All PhishGuard Extension Tests Passed Successfully! ===");

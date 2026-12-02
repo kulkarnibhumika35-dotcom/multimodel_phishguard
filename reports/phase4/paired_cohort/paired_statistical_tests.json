@@ -1,0 +1,67 @@
+{
+  "benchmark_title": "Paired Subpopulation Benchmark on Screenshot-Backed Apex Domains (N = 203)",
+  "sample_size": 203,
+  "primary_inquiry": "Multimodal vs Visual (Ablation of URL feature addition on screenshot-backed samples)",
+  "pairwise_mcnemar_tests": {
+    "multimodal_vs_visual": {
+      "comparison": "Multimodal vs Visual",
+      "both_correct_n11": 168,
+      "both_incorrect_n00": 1,
+      "discordant_a_correct_b_incorrect_b": 34,
+      "discordant_b_correct_a_incorrect_c": 0,
+      "total_discordant": 34,
+      "odds_ratio": Infinity,
+      "chi2_stat_continuity_corrected": 32.029411764705884,
+      "p_value_asymptotic": 1.5185595558797615e-08,
+      "p_value_exact_binomial": 1.1641532182693481e-10,
+      "is_significant_alpha_0_05": true,
+      "is_significant_alpha_0_01": true,
+      "is_significant_alpha_0_001": true,
+      "bonferroni_adjusted_p": 3.4924596548080444e-10,
+      "holm_bonferroni_adjusted_p": 1.1641532182693481e-10
+    },
+    "multimodal_vs_url": {
+      "comparison": "Multimodal vs URL",
+      "both_correct_n11": 99,
+      "both_incorrect_n00": 0,
+      "discordant_a_correct_b_incorrect_b": 103,
+      "discordant_b_correct_a_incorrect_c": 1,
+      "total_discordant": 104,
+      "odds_ratio": 103.0,
+      "chi2_stat_continuity_corrected": 98.08653846153847,
+      "p_value_asymptotic": 0.0,
+      "p_value_exact_binomial": 1.035379938102578e-29,
+      "is_significant_alpha_0_05": true,
+      "is_significant_alpha_0_01": true,
+      "is_significant_alpha_0_001": true,
+      "bonferroni_adjusted_p": 3.106139814307734e-29,
+      "holm_bonferroni_adjusted_p": 3.106139814307734e-29
+    },
+    "visual_vs_url": {
+      "comparison": "Visual vs URL",
+      "both_correct_n11": 82,
+      "both_incorrect_n00": 17,
+      "discordant_a_correct_b_incorrect_b": 86,
+      "discordant_b_correct_a_incorrect_c": 18,
+      "total_discordant": 104,
+      "odds_ratio": 4.777777777777778,
+      "chi2_stat_continuity_corrected": 43.16346153846154,
+      "p_value_asymptotic": 5.035227790273211e-11,
+      "p_value_exact_binomial": 8.219918048937058e-12,
+      "is_significant_alpha_0_05": true,
+      "is_significant_alpha_0_01": true,
+      "is_significant_alpha_0_001": true,
+      "bonferroni_adjusted_p": 2.4659754146811174e-11,
+      "holm_bonferroni_adjusted_p": 1.6439836097874116e-11
+    }
+  },
+  "multiple_testing_correction": {
+    "method": "Bonferroni and Holm-Bonferroni (m = 3)",
+    "family_wise_error_rate": 0.05
+  },
+  "methodological_caveats": [
+    "Multimodal vs Visual is a direct, methodologically sound ablation comparison on paired data.",
+    "Comparisons involving the URL model are confounded by out-of-distribution apex domain shift (num_dots=1, path_length=0).",
+    "URL model false alarms on bare apex domains do not reflect weakness on canonical web URLs."
+  ]
+}

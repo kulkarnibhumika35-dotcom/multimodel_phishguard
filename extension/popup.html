@@ -27,6 +27,21 @@
   <!-- Analyze Button -->
   <button id="analyze-btn" class="analyze-btn" disabled>Analyze Website</button>
 
+  <!-- Screenshot Preview (shown immediately after capture) -->
+  <section id="screenshot-preview-section" class="screenshot-section hidden">
+    <div class="screenshot-header">
+      <span class="screenshot-title">Page Screenshot Preview</span>
+      <span id="screenshot-preview-msg" class="screenshot-msg"></span>
+    </div>
+    <div id="screenshot-frame" class="screenshot-frame">
+      <img
+        id="screenshot-preview-img"
+        class="screenshot-img hidden"
+        alt="Captured webpage screenshot preview"
+      />
+    </div>
+  </section>
+
   <!-- Loading Indicator -->
   <div id="loading" class="loading hidden">
     <span class="spinner"></span>

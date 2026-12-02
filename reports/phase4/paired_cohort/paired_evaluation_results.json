@@ -1,0 +1,192 @@
+{
+  "benchmark_metadata": {
+    "title": "Paired Subpopulation Benchmark on Screenshot-Backed Apex Domains (N = 203)",
+    "timestamp": "2026-11-09T13:53:24.730148+00:00",
+    "sample_size_n": 203,
+    "class_distribution": {
+      "unverified_candidate": 134,
+      "phishing": 69,
+      "malware_distribution": 0
+    },
+    "leakage_status": "Strict Zero Leakage (0 URL overlap, 0 domain overlap, 0 perceptual hash overlap)"
+  },
+  "models": {
+    "url_model": {
+      "display_name": "URL Lexical & Structural Classifier",
+      "model_path": "ml/models/url_model.joblib",
+      "feature_count": 20,
+      "task": "3-class multiclass (evaluated via binary phishing mapping; malware reported separately)",
+      "accuracy": 0.49261083743842365,
+      "accuracy_ci_95": {
+        "proportion": 0.49261083743842365,
+        "ci_lower": 0.4246158159516735,
+        "ci_upper": 0.5608803219255951,
+        "margin": 0.06813225298696082
+      },
+      "phishing_precision": 0.4011627906976744,
+      "phishing_precision_ci_95": {
+        "proportion": 0.4011627906976744,
+        "ci_lower": 0.3308458755605914,
+        "ci_upper": 0.475798130761775,
+        "margin": 0.07247612760059179
+      },
+      "phishing_recall": 1.0,
+      "phishing_recall_ci_95": {
+        "proportion": 1.0,
+        "ci_lower": 0.9472627418109483,
+        "ci_upper": 1.0,
+        "margin": 0.02636862909452586
+      },
+      "phishing_f1_score": 0.5726141078838174,
+      "candidate_precision": 1.0,
+      "candidate_precision_ci_95": {
+        "proportion": 1.0,
+        "ci_lower": 0.889744604539564,
+        "ci_upper": 1.0,
+        "margin": 0.05512769773021798
+      },
+      "candidate_recall": 0.23134328358208955,
+      "candidate_recall_ci_95": {
+        "proportion": 0.23134328358208955,
+        "ci_lower": 0.16803657690696439,
+        "ci_upper": 0.309624203702892,
+        "margin": 0.0707938133979638
+      },
+      "candidate_f1_score": 0.37575757575757573,
+      "macro_f1": 0.47418584182069656,
+      "weighted_f1": 0.44266940194826876,
+      "confusion_matrix_native_3class": [
+        [
+          31,
+          103,
+          0
+        ],
+        [
+          0,
+          69,
+          0
+        ]
+      ],
+      "malware_preemptions_count": 0,
+      "false_alarms_on_candidates": 103,
+      "false_negatives_on_phishing": 0,
+      "ood_domain_shift_notice": "High false positive rate (103/134) caused by bare apex domains without path or www prefix."
+    },
+    "visual_model": {
+      "display_name": "Visual Screenshot Appearance Classifier",
+      "model_path": "ml/models/visual_model.joblib",
+      "feature_count": 30,
+      "task": "2-class binary (unverified_candidate vs phishing)",
+      "accuracy": 0.8275862068965517,
+      "accuracy_ci_95": {
+        "proportion": 0.8275862068965517,
+        "ci_lower": 0.7696659790320913,
+        "ci_upper": 0.8733385750756734,
+        "margin": 0.051836298021791
+      },
+      "phishing_precision": 0.717948717948718,
+      "phishing_precision_ci_95": {
+        "proportion": 0.717948717948718,
+        "ci_lower": 0.6096907122939889,
+        "ci_upper": 0.8057466527032598,
+        "margin": 0.09802797020463547
+      },
+      "phishing_recall": 0.8115942028985508,
+      "phishing_recall_ci_95": {
+        "proportion": 0.8115942028985508,
+        "ci_lower": 0.7038706411837159,
+        "ci_upper": 0.8864525167564403,
+        "margin": 0.09129093778636221
+      },
+      "phishing_f1_score": 0.7619047619047619,
+      "candidate_precision": 0.896,
+      "candidate_precision_ci_95": {
+        "proportion": 0.896,
+        "ci_lower": 0.8301771764561212,
+        "ci_upper": 0.9382090317268843,
+        "margin": 0.0540159276353816
+      },
+      "candidate_recall": 0.835820895522388,
+      "candidate_recall_ci_95": {
+        "proportion": 0.835820895522388,
+        "ci_lower": 0.7639172373661328,
+        "ci_upper": 0.8890067868715467,
+        "margin": 0.06254477475270691
+      },
+      "candidate_f1_score": 0.8648648648648649,
+      "macro_f1": 0.8133848133848134,
+      "weighted_f1": 0.8298685737109384,
+      "roc_auc_binary": 0.8828682673588579,
+      "confusion_matrix": [
+        [
+          112,
+          22
+        ],
+        [
+          13,
+          56
+        ]
+      ],
+      "false_alarms_on_candidates": 22,
+      "false_negatives_on_phishing": 13
+    },
+    "multimodal_model": {
+      "display_name": "Multimodal Feature-Fused Classifier",
+      "model_path": "ml/models/multimodal_model.joblib",
+      "feature_count": 51,
+      "task": "2-class binary (unverified_candidate vs phishing)",
+      "accuracy": 0.9950738916256158,
+      "accuracy_ci_95": {
+        "proportion": 0.9950738916256158,
+        "ci_lower": 0.9726288712254864,
+        "ci_upper": 0.9991298909975265,
+        "margin": 0.013250509886020029
+      },
+      "phishing_precision": 1.0,
+      "phishing_precision_ci_95": {
+        "proportion": 1.0,
+        "ci_lower": 0.9465286634799296,
+        "ci_upper": 1.0,
+        "margin": 0.026735668260035268
+      },
+      "phishing_recall": 0.9855072463768116,
+      "phishing_recall_ci_95": {
+        "proportion": 0.9855072463768116,
+        "ci_lower": 0.9223687753885529,
+        "ci_upper": 0.9974370753554117,
+        "margin": 0.03753414998342937
+      },
+      "phishing_f1_score": 0.9927007299270073,
+      "candidate_precision": 0.9925925925925926,
+      "candidate_precision_ci_95": {
+        "proportion": 0.9925925925925926,
+        "ci_lower": 0.9592359169993797,
+        "ci_upper": 0.9986912117537255,
+        "margin": 0.019727647377172957
+      },
+      "candidate_recall": 1.0,
+      "candidate_recall_ci_95": {
+        "proportion": 1.0,
+        "ci_lower": 0.9721313249761009,
+        "ci_upper": 1.0,
+        "margin": 0.013934337511949661
+      },
+      "candidate_f1_score": 0.9962825278810409,
+      "macro_f1": 0.9944916289040241,
+      "weighted_f1": 0.9950650694631675,
+      "roc_auc_binary": 0.9992429158555052,
+      "confusion_matrix": [
+        [
+          134,
+          0
+        ],
+        [
+          1,
+          68
+        ]
+      ],
+      "false_alarms_on_candidates": 0,
+      "false_negatives_on_phishing": 1
+    }
+  }
+}

@@ -476,29 +476,90 @@ def analyze_url(
         is_shadow_mode=True,
     )
 
-    # 5. Generate SHAP explanation safely for URL features
+    # 5. Generate SHAP explanation safely with explicit model provenance
     top_features = []
     explanation_payload: dict[str, Any] | None = None
-    if explainer is not None and arb_result.prediction is not None:
-        try:
-            expl_res = explainer.explain(
-                features=url_features,
-                prediction=arb_result.prediction,
-                target_class=arb_result.prediction,
-            )
-            top_features = expl_res.get("top_features", [])
-            explanation_payload = expl_res
-        except Exception as exc:
-            logger.warning("SHAP explanation failed for URL %s: %s", url, exc)
-            explanation_payload = {"status": "error", "error": str(exc)}
 
-    # Ensure explanation payload structure and embed multi-model telemetry
-    if explanation_payload is None:
+    if arb_result.model_routing in ("multimodal_full", "multimodal_disagreement_review"):
+        # Multimodal pipeline is active: Multimodal SHAP is not implemented.
+        # NEVER claim URL SHAP explains multimodal decisions, and NEVER label target as "legitimate".
+        url_pred = (
+            arb_result.url_model_result.get("prediction")
+            if arb_result.url_model_result
+            else None
+        )
+        url_expl_res: dict[str, Any] | None = None
+        if explainer is not None and url_pred is not None:
+            try:
+                url_expl_res = explainer.explain(
+                    features=url_features,
+                    prediction=url_pred,
+                    target_class=url_pred,
+                )
+                top_features = url_expl_res.get("top_features", [])
+            except Exception as exc:
+                logger.warning("URL-model SHAP explanation failed for URL %s: %s", url, exc)
+                url_expl_res = {"status": "error", "error": str(exc)}
+
         explanation_payload = {
-            "status": "completed" if arb_result.prediction is not None else "unavailable",
+            "status": "multimodal_unsupported",
+            "explainer_model": "url_model",
+            "explains": "url_model_sub_verdict",
+            "governing_model": "multimodal_model",
+            "governing_threat_category": arb_result.threat_category,
+            "target_class": None,
+            "target_class_name": None,
+            "multimodal_explanation": None,
+            "multimodal_explanation_note": (
+                "Multimodal visual-lexical SHAP explanations are not implemented. "
+                "Contained top features reflect standalone URL model lexical attributions only."
+            ),
             "top_features": top_features,
+            "url_model_explanation": url_expl_res,
+            "multi_model_telemetry": arb_result.to_telemetry_dict(),
         }
-    explanation_payload["multi_model_telemetry"] = arb_result.to_telemetry_dict()
+
+    elif arb_result.model_routing in ("url_model_fallback", "url_malware_preempted"):
+        # URL Model is governing: Explain the governing URL model prediction
+        if explainer is not None and arb_result.prediction is not None:
+            try:
+                expl_res = explainer.explain(
+                    features=url_features,
+                    prediction=arb_result.prediction,
+                    target_class=arb_result.prediction,
+                )
+                top_features = expl_res.get("top_features", [])
+                explanation_payload = expl_res
+            except Exception as exc:
+                logger.warning("SHAP explanation failed for URL %s: %s", url, exc)
+                explanation_payload = {"status": "error", "error": str(exc)}
+
+        if explanation_payload is None:
+            explanation_payload = {
+                "status": "completed" if arb_result.prediction is not None else "unavailable",
+                "top_features": top_features,
+            }
+        explanation_payload["explainer_model"] = "url_model"
+        explanation_payload["explains"] = "governing_prediction"
+        explanation_payload["governing_model"] = "url_model"
+        explanation_payload["governing_threat_category"] = arb_result.threat_category
+        explanation_payload["multimodal_explanation"] = None
+        explanation_payload["multi_model_telemetry"] = arb_result.to_telemetry_dict()
+
+    else:
+        # Model unavailable or other state
+        explanation_payload = {
+            "status": "unavailable",
+            "explainer_model": None,
+            "explains": None,
+            "governing_model": None,
+            "governing_threat_category": None,
+            "target_class": None,
+            "target_class_name": None,
+            "top_features": [],
+            "multimodal_explanation": None,
+            "multi_model_telemetry": arb_result.to_telemetry_dict(),
+        }
 
     # 6. Save analysis in SQLite (URL model metadata, visual features, telemetry)
     record = create_analysis(
@@ -531,6 +592,7 @@ def analyze_url(
     record.multimodal_model_result = arb_result.multimodal_model_result
     record.model_routing = arb_result.model_routing
     record.is_shadow_mode = arb_result.is_shadow_mode
+    record.ambiguity_flag = arb_result.ambiguity_flag
     record.fallback_reason = arb_result.fallback_reason
     record.confidence = arb_result.confidence
 

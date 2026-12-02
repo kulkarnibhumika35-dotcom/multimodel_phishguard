@@ -129,6 +129,14 @@ function classifyPredictionState(data) {
     return "phishing";
   }
 
+  // Model disagreement review: URL model flagged phishing while multimodal scored candidate
+  if (
+    cat === "suspicious_model_disagreement" ||
+    routing === "multimodal_disagreement_review"
+  ) {
+    return "model_disagreement";
+  }
+
   // Unverified candidate: Multimodal class 0 or candidate threat category
   // CRITICAL: Never map unverified candidate directly to verified legitimate
   if (
@@ -164,6 +172,8 @@ function formatPercent(value) {
 // ── Format Human-Readable Category Label ──────────────────────
 function formatCategoryLabel(state, rawCategory) {
   switch (state) {
+    case "model_disagreement":
+      return "Suspicious — Model Disagreement";
     case "unverified_candidate":
       return "Unverified Candidate";
     case "legitimate":
@@ -184,6 +194,8 @@ function formatRoutingLabel(routing) {
   switch (routing) {
     case "multimodal_full":
       return "Multimodal Full (51 Feat)";
+    case "multimodal_disagreement_review":
+      return "Disagreement Review";
     case "url_model_fallback":
       return "URL Fallback (20 Feat)";
     case "url_malware_preempted":
@@ -244,6 +256,7 @@ function renderProbabilities(probs, els, state) {
 
   const isCandidate =
     state === "unverified_candidate" ||
+    state === "model_disagreement" ||
     (probs.unverified_candidate !== undefined && state !== "legitimate");
 
   if (els.legitLabel) {
@@ -276,15 +289,22 @@ function renderProbabilities(probs, els, state) {
   }
 
   if (els.malwareBar && els.malwareVal) {
-    els.malwareBar.style.width = `${Math.min(100, Math.max(0, pMalware))}%`;
-    els.malwareVal.textContent = `${pMalware.toFixed(1)}%`;
+    if (isCandidate || probs.malware_distribution === undefined) {
+      els.malwareBar.style.width = "0%";
+      els.malwareVal.textContent = "Not scored by the multimodal model";
+      els.malwareVal.title = "Malware is not scored by the binary multimodal model. Evaluated by standalone URL model pre-screening.";
+    } else {
+      els.malwareBar.style.width = `${Math.min(100, Math.max(0, pMalware))}%`;
+      els.malwareVal.textContent = `${pMalware.toFixed(1)}%`;
+      els.malwareVal.title = "";
+    }
   }
 
   showElement(els.section);
 }
 
 // ── Render Top SHAP Features ──────────────────────────────────
-function renderFeatures(topFeatures, els, state) {
+function renderFeatures(topFeatures, els, state, routing) {
   if (!els || !els.section || !els.list) return;
 
   if (!Array.isArray(topFeatures) || topFeatures.length === 0) {
@@ -304,7 +324,33 @@ function renderFeatures(topFeatures, els, state) {
     return;
   }
 
+  // Explicitly label feature attribution provenance
+  const isMultimodal =
+    routing === "multimodal_full" ||
+    routing === "multimodal_disagreement_review" ||
+    state === "unverified_candidate" ||
+    state === "model_disagreement";
+  if (els.section.querySelector) {
+    const subtitleEl = els.section.querySelector(".section-subtitle");
+    if (subtitleEl) {
+      subtitleEl.textContent = isMultimodal
+        ? "Top Contributing Indicators (URL Model Lexical SHAP)"
+        : "Top Contributing Indicators (SHAP)";
+    }
+  }
+
   els.list.innerHTML = "";
+
+  if (isMultimodal) {
+    const notice = doc.createElement("p");
+    notice.className = "feature-lexical-notice";
+    notice.style.fontSize = "0.78rem";
+    notice.style.color = "#7b8fa8";
+    notice.style.marginBottom = "8px";
+    notice.style.fontStyle = "italic";
+    notice.textContent = "ℹ️ Indicators reflect standalone URL model lexical attributions. Multimodal SHAP is not implemented.";
+    els.list.appendChild(notice);
+  }
 
   topFeatures.forEach((feat) => {
     const item = doc.createElement("div");
@@ -601,6 +647,31 @@ function renderResult(data, elements = {}) {
       break;
     }
 
+    case "model_disagreement": {
+      if (els.threatCategoryEl) {
+        els.threatCategoryEl.textContent = "Suspicious — Model Disagreement";
+        els.threatCategoryEl.classList.add("status-warn");
+      }
+      if (els.statusEl) {
+        els.statusEl.textContent = "Review";
+        els.statusEl.classList.add("status-warn");
+      }
+      if (els.riskScoreEl) {
+        els.riskScoreEl.textContent = formatPercent(data.risk_score);
+        els.riskScoreEl.classList.add("status-warn");
+      }
+      if (els.shield) els.shield.classList.add("shield-warn");
+      if (els.infoNotice) {
+        els.infoNotice.textContent =
+          "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. Exercise caution before entering credentials.";
+        els.infoNotice.classList.add("notice-warn");
+        showElement(els.infoNotice);
+      }
+      renderProbabilities(data.class_probabilities || data.probabilities, els.probEls, state);
+      renderFeatures(data.top_features, els.featEls, state, data.model_routing);
+      break;
+    }
+
     case "unverified_candidate": {
       if (els.threatCategoryEl) {
         els.threatCategoryEl.textContent = "Unverified Candidate";
@@ -622,7 +693,7 @@ function renderResult(data, elements = {}) {
         showElement(els.infoNotice);
       }
       renderProbabilities(data.class_probabilities || data.probabilities, els.probEls, state);
-      renderFeatures(data.top_features, els.featEls, state);
+      renderFeatures(data.top_features, els.featEls, state, data.model_routing);
       break;
     }
 
@@ -644,7 +715,7 @@ function renderResult(data, elements = {}) {
         showElement(els.infoNotice);
       }
       renderProbabilities(data.class_probabilities || data.probabilities, els.probEls, state);
-      renderFeatures(data.top_features, els.featEls, state);
+      renderFeatures(data.top_features, els.featEls, state, data.model_routing);
       break;
     }
 
@@ -666,7 +737,7 @@ function renderResult(data, elements = {}) {
         showElement(els.infoNotice);
       }
       renderProbabilities(data.class_probabilities || data.probabilities, els.probEls, state);
-      renderFeatures(data.top_features, els.featEls, state);
+      renderFeatures(data.top_features, els.featEls, state, data.model_routing);
       break;
     }
 
@@ -691,7 +762,7 @@ function renderResult(data, elements = {}) {
         showElement(els.infoNotice);
       }
       renderProbabilities(data.class_probabilities || data.probabilities, els.probEls, state);
-      renderFeatures(data.top_features, els.featEls, state);
+      renderFeatures(data.top_features, els.featEls, state, data.model_routing);
       break;
     }
 
@@ -710,7 +781,7 @@ function renderResult(data, elements = {}) {
       }
       if (els.infoNotice) hideElement(els.infoNotice);
       renderProbabilities(data.class_probabilities || data.probabilities, els.probEls, state);
-      renderFeatures(data.top_features, els.featEls, state);
+      renderFeatures(data.top_features, els.featEls, state, data.model_routing);
       break;
     }
   }
@@ -738,16 +809,229 @@ function showError(msg, errorEl) {
   }
 }
 
+function getScreenshotPreviewElements(elements = {}) {
+  const doc = typeof document !== "undefined" ? document : null;
+  return {
+    section:
+      elements.section ||
+      (doc ? doc.getElementById("screenshot-preview-section") : null),
+    img:
+      elements.img ||
+      (doc ? doc.getElementById("screenshot-preview-img") : null),
+    messageEl:
+      elements.messageEl ||
+      (doc ? doc.getElementById("screenshot-preview-msg") : null),
+  };
+}
+
+function resetScreenshotPreview(elements = {}) {
+  const els = getScreenshotPreviewElements(elements);
+  if (els.img) {
+    if (typeof els.img.removeAttribute === "function") {
+      els.img.removeAttribute("src");
+    }
+    els.img.src = "";
+    hideElement(els.img);
+  }
+  if (els.messageEl) {
+    els.messageEl.textContent = "";
+    els.messageEl.classList.remove("screenshot-msg-ok", "screenshot-msg-warn");
+  }
+  hideElement(els.section);
+}
+
+function renderScreenshotPreview(screenshotDataUrl, elements = {}) {
+  const els = getScreenshotPreviewElements(elements);
+  const hasValidData =
+    typeof screenshotDataUrl === "string" && screenshotDataUrl.trim().length > 0;
+
+  if (hasValidData) {
+    if (els.img) {
+      els.img.src = screenshotDataUrl.trim();
+      showElement(els.img);
+    }
+    if (els.messageEl) {
+      els.messageEl.textContent = "Screenshot captured for visual analysis";
+      els.messageEl.classList.remove("screenshot-msg-warn");
+      els.messageEl.classList.add("screenshot-msg-ok");
+    }
+    showElement(els.section);
+    return true;
+  }
+
+  if (els.img) {
+    if (typeof els.img.removeAttribute === "function") {
+      els.img.removeAttribute("src");
+    }
+    els.img.src = "";
+    hideElement(els.img);
+  }
+  if (els.messageEl) {
+    els.messageEl.textContent =
+      "Screenshot capture unavailable — falling back to URL-only analysis.";
+    els.messageEl.classList.remove("screenshot-msg-ok");
+    els.messageEl.classList.add("screenshot-msg-warn");
+  }
+  showElement(els.section);
+  return false;
+}
+
+function setLoadingState(isLoading, message, loadingEl, loadingTextEl) {
+  const doc = typeof document !== "undefined" ? document : null;
+  const el = loadingEl || (doc ? doc.getElementById("loading") : null);
+  const textEl = loadingTextEl || (doc ? doc.getElementById("loading-text") : null);
+
+  if (textEl && typeof message === "string" && message.length > 0) {
+    textEl.textContent = message;
+  }
+  if (isLoading) {
+    showElement(el);
+  } else {
+    hideElement(el);
+  }
+}
+
+async function executeAnalyzeWorkflow({
+  activeUrl,
+  captureFn = captureVisibleTabScreenshot,
+  fetchFn = typeof fetch === "function" ? fetch : null,
+  elements = {},
+} = {}) {
+  const doc = typeof document !== "undefined" ? document : null;
+  const analyzeBtn = elements.analyzeBtn || (doc ? doc.getElementById("analyze-btn") : null);
+  const loading = elements.loading || (doc ? doc.getElementById("loading") : null);
+  const loadingText = elements.loadingText || (doc ? doc.getElementById("loading-text") : null);
+  const errorMsg = elements.errorMsg || (doc ? doc.getElementById("error-msg") : null);
+  const resultSec = elements.resultSec || (doc ? doc.getElementById("result-section") : null);
+  const previewEls = getScreenshotPreviewElements(elements.screenshotPreview || {});
+
+  if (!isHttpOrHttps(activeUrl)) {
+    showError("Only HTTP and HTTPS URLs can be analyzed.", errorMsg);
+    return null;
+  }
+
+  hideElement(errorMsg);
+  hideElement(resultSec);
+  resetScreenshotPreview(previewEls);
+  setLoadingState(true, "Capturing webpage screenshot…", loading, loadingText);
+  if (analyzeBtn) analyzeBtn.disabled = true;
+
+  // Reuse existing tab screenshot capture (PNG base64 Data URL)
+  let screenshotBase64 = null;
+  try {
+    screenshotBase64 = await captureFn();
+  } catch (err) {
+    console.warn("[PhishGuard] Tab screenshot capture failed:", err);
+    screenshotBase64 = null;
+  }
+
+  // Immediately render screenshot preview (or graceful fallback notice)
+  // before waiting for backend analysis to finish.
+  renderScreenshotPreview(screenshotBase64, previewEls);
+
+  setLoadingState(
+    true,
+    screenshotBase64
+      ? "Running URL, visual & multimodal analysis…"
+      : "Running URL-only analysis…",
+    loading,
+    loadingText
+  );
+
+  const requestPayload = { url: activeUrl };
+  if (screenshotBase64) {
+    requestPayload.screenshot_base64 = screenshotBase64;
+  }
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timeoutId = controller
+    ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    : null;
+
+  try {
+    if (typeof fetchFn !== "function") {
+      throw new Error("Fetch API is unavailable in this environment.");
+    }
+
+    const fetchOptions = {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestPayload),
+    };
+    if (controller) {
+      fetchOptions.signal = controller.signal;
+    }
+
+    const response = await fetchFn(API_ENDPOINT, fetchOptions);
+
+    if (!response.ok) {
+      let errorDetail = `Backend returned HTTP ${response.status}`;
+      try {
+        const errData = await response.json();
+        if (errData && errData.detail) {
+          errorDetail = Array.isArray(errData.detail)
+            ? errData.detail.map((d) => d.msg || JSON.stringify(d)).join(", ")
+            : String(errData.detail);
+        }
+      } catch {
+        // Non-JSON response body
+      }
+      throw new Error(errorDetail);
+    }
+
+    const data = await response.json();
+    renderResult(data, elements.renderElements);
+    return data;
+  } catch (err) {
+    let message = err.message;
+    if (err.name === "AbortError") {
+      message = "Analysis timed out. The PhishGuard backend took too long to respond.";
+    } else if (
+      err.message &&
+      (err.message.includes("Failed to fetch") ||
+        err.message.includes("NetworkError") ||
+        err.message.includes("net::ERR_CONNECTION_REFUSED"))
+    ) {
+      message = "Unable to reach PhishGuard API at http://127.0.0.1:8000. Ensure the server is running.";
+    }
+    showError(message, errorMsg);
+    return null;
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    setLoadingState(false, null, loading, loadingText);
+    if (analyzeBtn) analyzeBtn.disabled = !isHttpOrHttps(activeUrl);
+  }
+}
+
 // ── DOM Event Binding ─────────────────────────────────────────
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
   document.addEventListener("DOMContentLoaded", () => {
     const urlBox = document.getElementById("current-url");
     const analyzeBtn = document.getElementById("analyze-btn");
     const loading = document.getElementById("loading");
+    const loadingText = document.getElementById("loading-text");
     const errorMsg = document.getElementById("error-msg");
     const resultSec = document.getElementById("result-section");
+    const previewEls = getScreenshotPreviewElements();
 
     let activeUrl = "";
+
+    // Gracefully hide broken preview image if browser fails to decode data URL
+    if (previewEls.img && typeof previewEls.img.addEventListener === "function") {
+      previewEls.img.addEventListener("error", () => {
+        if (!previewEls.img.classList.contains("hidden")) {
+          hideElement(previewEls.img);
+          if (previewEls.messageEl) {
+            previewEls.messageEl.textContent =
+              "Screenshot preview could not be rendered — visual analysis continues via payload.";
+            previewEls.messageEl.classList.remove("screenshot-msg-ok");
+            previewEls.messageEl.classList.add("screenshot-msg-warn");
+          }
+        }
+      });
+    }
 
     // 1. Retrieve Active Tab URL via Chrome API
     if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.query) {
@@ -777,80 +1061,21 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     }
 
     // 2. Handle Analyze Button Click
-    analyzeBtn.addEventListener("click", async () => {
-      if (!isHttpOrHttps(activeUrl)) {
-        showError("Only HTTP and HTTPS URLs can be analyzed.", errorMsg);
-        return;
-      }
-
-      hideElement(errorMsg);
-      hideElement(resultSec);
-      showElement(loading);
-      analyzeBtn.disabled = true;
-
-      // Capture visible tab screenshot on user action (PNG base64 Data URL)
-      let screenshotBase64 = null;
-      try {
-        screenshotBase64 = await captureVisibleTabScreenshot();
-      } catch (err) {
-        console.warn("[PhishGuard] Tab screenshot capture failed:", err);
-        screenshotBase64 = null;
-      }
-
-      const requestPayload = { url: activeUrl };
-      if (screenshotBase64) {
-        requestPayload.screenshot_base64 = screenshotBase64;
-      }
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-      try {
-        const response = await fetch(API_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(requestPayload),
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          let errorDetail = `Backend returned HTTP ${response.status}`;
-          try {
-            const errData = await response.json();
-            if (errData && errData.detail) {
-              errorDetail = Array.isArray(errData.detail)
-                ? errData.detail.map((d) => d.msg || JSON.stringify(d)).join(", ")
-                : String(errData.detail);
-            }
-          } catch {
-            // Non-JSON response body
-          }
-          throw new Error(errorDetail);
-        }
-
-        const data = await response.json();
-        renderResult(data);
-      } catch (err) {
-        let message = err.message;
-        if (err.name === "AbortError") {
-          message = "Analysis timed out. The PhishGuard backend took too long to respond.";
-        } else if (
-          err.message &&
-          (err.message.includes("Failed to fetch") ||
-            err.message.includes("NetworkError") ||
-            err.message.includes("net::ERR_CONNECTION_REFUSED"))
-        ) {
-          message = "Unable to reach PhishGuard API at http://127.0.0.1:8000. Ensure the server is running.";
-        }
-        showError(message, errorMsg);
-      } finally {
-        clearTimeout(timeoutId);
-        hideElement(loading);
-        analyzeBtn.disabled = !isHttpOrHttps(activeUrl);
-      }
-    });
+    analyzeBtn.addEventListener("click", () =>
+      executeAnalyzeWorkflow({
+        activeUrl,
+        captureFn: captureVisibleTabScreenshot,
+        fetchFn: typeof fetch === "function" ? fetch : null,
+        elements: {
+          analyzeBtn,
+          loading,
+          loadingText,
+          errorMsg,
+          resultSec,
+          screenshotPreview: previewEls,
+        },
+      })
+    );
   });
 }
 
@@ -871,6 +1096,10 @@ if (typeof module !== "undefined" && module.exports) {
     renderFeatures,
     renderMultiModelBreakdown,
     renderResult,
+    renderScreenshotPreview,
+    resetScreenshotPreview,
+    setLoadingState,
+    executeAnalyzeWorkflow,
     showElement,
     hideElement,
     showError,

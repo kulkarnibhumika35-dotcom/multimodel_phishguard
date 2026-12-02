@@ -1,0 +1,168 @@
+{
+  "model_info": {
+    "key": "url",
+    "display_name": "URL Lexical & Structural Classifier",
+    "model_path": "ml/models/url_model.joblib",
+    "model_type": "RandomForestClassifier",
+    "feature_count": 20,
+    "feature_names": [
+      "url_length",
+      "hostname_length",
+      "num_dots",
+      "num_hyphens",
+      "num_underscores",
+      "num_slashes",
+      "num_at",
+      "num_question_marks",
+      "num_ampersands",
+      "num_equals",
+      "num_percent",
+      "num_digits",
+      "num_subdomains",
+      "is_https",
+      "has_ip_address",
+      "has_suspicious_tld",
+      "has_suspicious_keyword",
+      "path_length",
+      "query_length",
+      "url_entropy"
+    ],
+    "classification_task": "3-class multiclass",
+    "classes": [
+      "legitimate",
+      "phishing",
+      "malware_distribution"
+    ],
+    "class_mapping": {
+      "0": "legitimate",
+      "1": "phishing",
+      "2": "malware_distribution"
+    }
+  },
+  "dataset_info": {
+    "dataset_name": "url_test.csv",
+    "dataset_path": "datasets/processed/url_test.csv",
+    "dataset_sha256": "bcc0d5bafe73a33dd07da504ffdaba495d63ea2557bd1e7549cff97b39a5d763",
+    "total_samples": 61417,
+    "class_distribution": {
+      "legitimate": 26957,
+      "phishing": 29666,
+      "malware_distribution": 4794
+    }
+  },
+  "metrics": {
+    "accuracy": 0.9315173323346956,
+    "accuracy_percentage": 93.15173323346956,
+    "macro_avg": {
+      "precision": 0.9461127276835176,
+      "recall": 0.9234758050264995,
+      "f1_score": 0.9332403804987198
+    },
+    "weighted_avg": {
+      "precision": 0.9341084366286059,
+      "recall": 0.9315173323346956,
+      "f1_score": 0.9313837282588814
+    },
+    "roc_auc": {
+      "binary_roc_auc": null,
+      "macro_ovr_roc_auc": 0.9803646336109155,
+      "weighted_ovr_roc_auc": 0.9750807731317583
+    },
+    "per_class": {
+      "legitimate": {
+        "class_index": 0,
+        "precision": 0.8972201403556586,
+        "recall": 0.9770004080572764,
+        "f1_score": 0.9354122640336702,
+        "support": 26957,
+        "true_positives": 26337,
+        "false_positives": 3017,
+        "false_negatives": 620,
+        "true_negatives": 31443,
+        "false_positive_rate": 0.0875507835171213
+      },
+      "phishing": {
+        "class_index": 1,
+        "precision": 0.9600375776846365,
+        "recall": 0.8956381042270612,
+        "f1_score": 0.9267203794775208,
+        "support": 29666,
+        "true_positives": 26570,
+        "false_positives": 1106,
+        "false_negatives": 3096,
+        "true_negatives": 30645,
+        "false_positive_rate": 0.03483354854965198
+      },
+      "malware_distribution": {
+        "class_index": 2,
+        "precision": 0.9810804650102576,
+        "recall": 0.8977889027951607,
+        "f1_score": 0.9375884979849689,
+        "support": 4794,
+        "true_positives": 4304,
+        "false_positives": 83,
+        "false_negatives": 490,
+        "true_negatives": 56540,
+        "false_positive_rate": 0.0014658354378962613
+      }
+    },
+    "confusion_matrix": [
+      [
+        26337,
+        619,
+        1
+      ],
+      [
+        3014,
+        26570,
+        82
+      ],
+      [
+        3,
+        487,
+        4304
+      ]
+    ],
+    "classification_report": {
+      "legitimate": {
+        "precision": 0.8972201403556586,
+        "recall": 0.9770004080572764,
+        "f1-score": 0.9354122640336702,
+        "support": 26957.0
+      },
+      "phishing": {
+        "precision": 0.9600375776846365,
+        "recall": 0.8956381042270612,
+        "f1-score": 0.9267203794775208,
+        "support": 29666.0
+      },
+      "malware_distribution": {
+        "precision": 0.9810804650102576,
+        "recall": 0.8977889027951607,
+        "f1-score": 0.9375884979849689,
+        "support": 4794.0
+      },
+      "accuracy": 0.9315173323346956,
+      "macro avg": {
+        "precision": 0.9461127276835176,
+        "recall": 0.9234758050264995,
+        "f1-score": 0.9332403804987198,
+        "support": 61417.0
+      },
+      "weighted avg": {
+        "precision": 0.9341084366286059,
+        "recall": 0.9315173323346956,
+        "f1-score": 0.9313837282588814,
+        "support": 61417.0
+      }
+    },
+    "classification_report_text": "                      precision    recall  f1-score   support\n\n          legitimate       0.90      0.98      0.94     26957\n            phishing       0.96      0.90      0.93     29666\nmalware_distribution       0.98      0.90      0.94      4794\n\n            accuracy                           0.93     61417\n           macro avg       0.95      0.92      0.93     61417\n        weighted avg       0.93      0.93      0.93     61417\n"
+  },
+  "evaluation_timestamp": "2026-11-09T09:22:38.789873+00:00",
+  "notes_and_caveats": [
+    "Evaluated on authoritative url_test.csv materialized in Step 4.2 (0.00% domain leakage).",
+    "The deprecated 95.09% accuracy from Step 4.1 was proven in Step 4.2.1 to suffer from 64.07% training set leakage.",
+    "Includes malware_distribution class (critical for preemptive malware isolation)."
+  ],
+  "plot_path": "reports/phase4/url_confusion_matrix.png"
+}

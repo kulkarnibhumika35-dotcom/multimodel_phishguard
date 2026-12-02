@@ -126,6 +126,18 @@ class Analysis(Base):
         self._confidence = value
 
     @property
+    def ambiguity_flag(self) -> bool | None:
+        if hasattr(self, "_ambiguity_flag"):
+            return self._ambiguity_flag
+        if isinstance(self.explanation, dict) and "multi_model_telemetry" in self.explanation:
+            return bool(self.explanation["multi_model_telemetry"].get("ambiguity_flag", False))
+        return False
+
+    @ambiguity_flag.setter
+    def ambiguity_flag(self, value: bool | None) -> None:
+        self._ambiguity_flag = value
+
+    @property
     def probabilities(self) -> dict | None:
         """Alias for class_probabilities for schema compatibility."""
         return self.class_probabilities

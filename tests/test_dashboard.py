@@ -174,9 +174,7 @@ def four_class_records() -> list[dict]:
             "is_shadow_mode": True,
             "class_probabilities": {
                 "unverified_candidate": 0.94,
-                "legitimate": 0.94,
                 "phishing": 0.06,
-                "malware_distribution": 0.0,
             },
             "url_model_result": {"status": "completed", "prediction": 0, "threat_category": "legitimate"},
             "multimodal_model_result": {"status": "completed", "prediction": 0, "threat_category": "unverified_candidate"},
@@ -194,9 +192,7 @@ def four_class_records() -> list[dict]:
             "is_shadow_mode": True,
             "class_probabilities": {
                 "unverified_candidate": 0.08,
-                "legitimate": 0.08,
                 "phishing": 0.92,
-                "malware_distribution": 0.0,
             },
             "url_model_result": {"status": "completed", "prediction": 1, "threat_category": "phishing"},
             "multimodal_model_result": {"status": "completed", "prediction": 1, "threat_category": "phishing"},
@@ -272,6 +268,7 @@ class TestComputeStatistics:
             "phishing": 0,
             "legitimate": 0,
             "unverified_candidate": 0,
+            "model_disagreement": 0,
             "malware": 0,
             "unavailable": 0,
             "threat_total": 0,
@@ -999,4 +996,87 @@ class TestBackwardCompatibility:
         assert stats["phishing"] == 0
         assert stats["malware"] == 0
         assert stats["avg_risk_score"] == 0.0
+
+
+# ── Tests: Suspicious Model Disagreement Support ─────────────────────
+
+class TestModelDisagreementDashboardSupport:
+    """Verify dashboard handles suspicious_model_disagreement without masking or miscounting."""
+
+    @pytest.fixture
+    def disagreement_record(self) -> dict:
+        return {
+            "id": 99,
+            "url": "https://sub.brand-verify.tk/login",
+            "prediction": None,
+            "threat_category": "suspicious_model_disagreement",
+            "risk_score": 0.05,
+            "analysis_status": "completed",
+            "model_routing": "multimodal_disagreement_review",
+            "visual_status": "extracted",
+            "ambiguity_flag": True,
+            "analyzed_at": "2026-12-02T15:30:00",
+            "url_model_result": {
+                "status": "completed",
+                "prediction": 1,
+                "threat_category": "phishing",
+                "probabilities": {"legitimate": 0.02, "phishing": 0.98, "malware_distribution": 0.0},
+            },
+            "multimodal_model_result": {
+                "status": "completed",
+                "prediction": 0,
+                "threat_category": "unverified_candidate",
+                "probabilities": {"unverified_candidate": 0.95, "phishing": 0.05},
+            },
+        }
+
+    def test_disagreement_labels_and_formatting(self, disagreement_record: dict):
+        assert _format_category(disagreement_record) == "Suspicious — Model Disagreement"
+        assert (
+            _prediction_label(
+                disagreement_record["prediction"],
+                disagreement_record["analysis_status"],
+                disagreement_record["threat_category"],
+                disagreement_record["model_routing"],
+            )
+            == "⚠️ Suspicious — Model Disagreement"
+        )
+        assert (
+            _threat_category_label(
+                disagreement_record["threat_category"],
+                disagreement_record["prediction"],
+                disagreement_record["analysis_status"],
+                disagreement_record["model_routing"],
+            )
+            == "Suspicious — Model Disagreement"
+        )
+        assert _format_routing_label(disagreement_record["model_routing"]) == "Disagreement Review"
+
+    def test_disagreement_statistics_and_isolation(self, disagreement_record: list[dict] | dict):
+        stats = compute_statistics([disagreement_record])
+        assert stats["total"] == 1
+        assert stats["model_disagreement"] == 1
+        assert stats["legitimate"] == 0
+        assert stats["unverified_candidate"] == 0
+        assert stats["unavailable"] == 0
+        assert stats["multimodal_count"] == 1
+
+    def test_disagreement_filtering_and_charts(self, disagreement_record: dict):
+        matched = filter_records(
+            [disagreement_record],
+            category="Suspicious — Model Disagreement",
+            routing="multimodal_disagreement_review",
+        )
+        assert len(matched) == 1
+
+        dist_df = prepare_four_class_distribution([disagreement_record])
+        assert dict(zip(dist_df["Category"], dist_df["Count"]))["Suspicious — Model Disagreement"] == 1
+
+        route_df = prepare_model_routing_distribution([disagreement_record])
+        assert dict(zip(route_df["Routing Path"], route_df["Count"]))["Disagreement Review"] == 1
+
+        disagree_stats = prepare_model_disagreement_statistics([disagreement_record])
+        assert disagree_stats["total_multi_analyses"] == 1
+        assert disagree_stats["disagreed_count"] == 1
+
 

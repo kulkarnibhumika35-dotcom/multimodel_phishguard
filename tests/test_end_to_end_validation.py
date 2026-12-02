@@ -212,9 +212,11 @@ class TestPart2EndToEndScenarios:
         assert data["visual_status"] == "extracted"
         assert data["threat_category"] == "unverified_candidate"
         assert data["prediction"] == 0
-        # Check probability structure
+        # Check probability structure (must be strictly 2-class native distribution)
         assert "unverified_candidate" in data["class_probabilities"]
         assert "phishing" in data["class_probabilities"]
+        assert "legitimate" not in data["class_probabilities"]
+        assert "malware_distribution" not in data["class_probabilities"]
 
     def test_scenario_3_phishing_url_with_valid_screenshot(self, test_db_session):
         client = test_db_session["client"]

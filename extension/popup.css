@@ -162,6 +162,66 @@ body::-webkit-scrollbar-thumb:hover {
   cursor: not-allowed;
 }
 
+/* ===== Screenshot Preview ===== */
+.screenshot-section {
+  background: #111b2e;
+  border: 1px solid #1c2d45;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.screenshot-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.screenshot-title {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #5a7a96;
+  letter-spacing: 0.7px;
+}
+
+.screenshot-msg {
+  font-size: 11px;
+  font-weight: 500;
+  color: #8be9fd;
+  line-height: 1.35;
+}
+
+.screenshot-msg-ok {
+  color: #00e5ff;
+}
+
+.screenshot-msg-warn {
+  color: #fde68a;
+}
+
+.screenshot-frame {
+  width: 100%;
+  background: #0b1120;
+  border: 1px solid #1c2d45;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.screenshot-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 170px;
+  height: auto;
+  object-fit: contain;
+}
+
 /* ===== Loading ===== */
 .loading {
   display: flex;

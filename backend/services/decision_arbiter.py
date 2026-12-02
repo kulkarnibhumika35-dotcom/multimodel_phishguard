@@ -31,6 +31,11 @@ logger = logging.getLogger(__name__)
 # Default approved threshold for malware preemption
 DEFAULT_MALWARE_THRESHOLD = 0.50
 
+# Tier 1 & Tier 2 disagreement thresholds (multimodal unverified_candidate vs URL phishing)
+TIER1_URL_PHISHING_THRESHOLD = 0.80
+TIER2_URL_PHISHING_THRESHOLD = 0.90
+TIER2_MULTIMODAL_PHISHING_THRESHOLD = 0.25
+
 
 @dataclass
 class ArbiterResult:
@@ -358,16 +363,15 @@ class DecisionArbiter:
             margin = round(abs(p_multi_phish - 0.50), 4)
             ambiguity = bool(0.35 <= p_multi_phish <= 0.65)
 
-            # Preserve URL model's malware probability in synchronized output
-            p_mal = 0.0
-            if url_result["status"] == "completed":
-                p_mal = url_result["probabilities"].get("malware_distribution", 0.0)
-
+            # Multimodal model is a 2-class classifier: {0: "unverified_candidate", 1: "phishing"}
+            # The top-level class_probabilities reflects the governing model's native distribution.
+            # INVARIANTS:
+            # - Never duplicate unverified_candidate into legitimate.
+            # - Never fabricate or inject malware_distribution into binary multimodal distribution.
+            # - Retain the URL model's actual malware probability in diagnostic telemetry (url_result).
             class_probs = {
                 "unverified_candidate": p_multi_cand,
-                "legitimate": p_multi_cand,  # Additive alias for backward compatibility
                 "phishing": p_multi_phish,
-                "malware_distribution": round(float(p_mal), 4),
             }
 
             multi_result = {
@@ -378,12 +382,43 @@ class DecisionArbiter:
                     "unverified_candidate": p_multi_cand,
                     "phishing": p_multi_phish,
                 },
+                "malware_status": "not_scored",
+                "malware_note": "Not scored by the multimodal model",
                 "decision_margin": margin,
                 "ambiguous": ambiguity,
             }
 
             # 3. Evaluate Supplementary Standalone Visual Model
             vis_result = self._evaluate_visual_model(visual_features, visual_model)
+
+            # 4. Evaluate Tier 1 + Tier 2 Model Disagreement Policy
+            is_disagreement, disagreement_reason = self._evaluate_disagreement_policy(
+                url_features=url_features,
+                url_result=url_result,
+                pred_multi=pred_multi,
+                p_multi_phish=p_multi_phish,
+            )
+
+            if is_disagreement:
+                return ArbiterResult(
+                    prediction=None,
+                    threat_category="suspicious_model_disagreement",
+                    risk_score=p_multi_phish,
+                    confidence=p_multi_cand,
+                    class_probabilities=class_probs,
+                    url_model_result=url_result,
+                    visual_model_result=vis_result,
+                    multimodal_model_result=multi_result,
+                    model_routing="multimodal_disagreement_review",
+                    visual_status=vis_status,
+                    visual_features=visual_features,
+                    visual_message=vis_msg,
+                    fallback_reason=disagreement_reason,
+                    is_shadow_mode=is_shadow_mode,
+                    ambiguity_flag=True,
+                    decision_margin=margin,
+                    analysis_status="completed",
+                )
 
             return ArbiterResult(
                 prediction=pred_multi,
@@ -416,6 +451,60 @@ class DecisionArbiter:
                 is_shadow_mode=is_shadow_mode,
                 explicit_reason=f"Multimodal inference error: {exc}; fell back to standalone URL model.",
             )
+
+    def _evaluate_disagreement_policy(
+        self,
+        url_features: Mapping[str, float | int],
+        url_result: dict[str, Any],
+        pred_multi: int,
+        p_multi_phish: float,
+    ) -> tuple[bool, str | None]:
+        """Evaluate Tier 1 + Tier 2 URL vs multimodal disagreement policy.
+
+        Only applies when multimodal predicts class 0 (unverified_candidate)
+        after malware preemption has already been cleared.
+        """
+        if pred_multi != 0 or url_result.get("status") != "completed":
+            return False, None
+
+        url_probs = url_result.get("probabilities") or {}
+        p_url_phish = float(url_probs.get("phishing", 0.0))
+
+        num_subdomains = float(url_features.get("num_subdomains", 0))
+        num_dots = float(url_features.get("num_dots", 0))
+        path_length = float(url_features.get("path_length", 0))
+        query_length = float(url_features.get("query_length", 0))
+        has_suspicious_tld = int(url_features.get("has_suspicious_tld", 0))
+        has_suspicious_keyword = int(url_features.get("has_suspicious_keyword", 0))
+
+        # Tier 1: High-confidence URL phishing + enriched lexical structure
+        has_enriched_lexical_signal = (
+            num_subdomains > 0
+            or path_length > 0
+            or query_length > 0
+            or has_suspicious_tld == 1
+            or has_suspicious_keyword == 1
+        )
+        if p_url_phish >= TIER1_URL_PHISHING_THRESHOLD and has_enriched_lexical_signal:
+            return True, (
+                f"Tier 1 model disagreement: URL model flagged phishing ({p_url_phish:.1%}) "
+                f"with lexical indicators while multimodal model scored unverified_candidate "
+                f"(phishing={p_multi_phish:.1%})."
+            )
+
+        # Tier 2: Bare apex domain with high-confidence URL phishing & borderline multimodal risk
+        is_bare_apex = num_subdomains == 0 and num_dots == 1 and path_length == 0
+        if (
+            is_bare_apex
+            and p_url_phish >= TIER2_URL_PHISHING_THRESHOLD
+            and p_multi_phish >= TIER2_MULTIMODAL_PHISHING_THRESHOLD
+        ):
+            return True, (
+                f"Tier 2 model disagreement: URL model flagged bare apex phishing ({p_url_phish:.1%}) "
+                f"with elevated multimodal phishing probability ({p_multi_phish:.1%})."
+            )
+
+        return False, None
 
     def _evaluate_visual_model(
         self,

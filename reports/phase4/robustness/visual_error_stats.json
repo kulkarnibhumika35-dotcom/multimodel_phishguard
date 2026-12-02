@@ -1,0 +1,114 @@
+{
+  "candidate_fa_vs_tn": {
+    "mean_brightness": {
+      "fa_mean": 229.72630454545452,
+      "tn_mean": 160.12072857142857,
+      "mann_whitney_u": 2117.0,
+      "p_value": 1.0811486448278617e-07
+    },
+    "std_brightness": {
+      "fa_mean": 21.6605,
+      "tn_mean": 54.08673303571429,
+      "mann_whitney_u": 233.0,
+      "p_value": 2.006988707750111e-09
+    },
+    "color_variance": {
+      "fa_mean": 973.0461045454545,
+      "tn_mean": 3646.5282446428573,
+      "mann_whitney_u": 224.0,
+      "p_value": 1.436845995735635e-09
+    },
+    "edge_density": {
+      "fa_mean": 0.008877272727272728,
+      "tn_mean": 0.02195803571428571,
+      "mann_whitney_u": 332.0,
+      "p_value": 6.556048005981254e-08
+    },
+    "image_entropy": {
+      "fa_mean": 0.7719909090909091,
+      "tn_mean": 2.3894160714285713,
+      "mann_whitney_u": 287.0,
+      "p_value": 1.4039782535871677e-08
+    },
+    "dominant_color_proportion": {
+      "fa_mean": 0.8875818181818182,
+      "tn_mean": 0.7638160714285716,
+      "mann_whitney_u": 1924.5,
+      "p_value": 3.2339326105214714e-05
+    },
+    "dominant_color_r": {
+      "fa_mean": 240.6677272727272,
+      "tn_mean": 160.7749107142857,
+      "mann_whitney_u": 2090.5,
+      "p_value": 2.55681615795834e-07
+    },
+    "dominant_color_g": {
+      "fa_mean": 234.46136363636361,
+      "tn_mean": 161.4264285714286,
+      "mann_whitney_u": 2079.0,
+      "p_value": 3.688058372232263e-07
+    },
+    "dominant_color_b": {
+      "fa_mean": 237.89772727272728,
+      "tn_mean": 164.96116071428574,
+      "mann_whitney_u": 2104.5,
+      "p_value": 1.627299694275967e-07
+    }
+  },
+  "phishing_fn_vs_tp": {
+    "mean_brightness": {
+      "fn_mean": 205.46806153846154,
+      "tp_mean": 209.07231071428572,
+      "mann_whitney_u": 300.0,
+      "p_value": 0.3298442018800647
+    },
+    "std_brightness": {
+      "fn_mean": 45.793807692307695,
+      "tp_mean": 22.023121428571432,
+      "mann_whitney_u": 596.0,
+      "p_value": 0.00038167418619507377
+    },
+    "color_variance": {
+      "fn_mean": 2808.7513461538465,
+      "tp_mean": 707.862830357143,
+      "mann_whitney_u": 592.0,
+      "p_value": 0.00048110817615888636
+    },
+    "edge_density": {
+      "fn_mean": 0.01546923076923077,
+      "tp_mean": 0.010173214285714285,
+      "mann_whitney_u": 509.0,
+      "p_value": 0.026402510573715215
+    },
+    "image_entropy": {
+      "fn_mean": 1.5057692307692307,
+      "tp_mean": 1.1086125,
+      "mann_whitney_u": 448.0,
+      "p_value": 0.20006811704032956
+    },
+    "dominant_color_proportion": {
+      "fn_mean": 0.8374153846153847,
+      "tp_mean": 0.7865642857142857,
+      "mann_whitney_u": 374.5,
+      "p_value": 0.8775919082986862
+    },
+    "dominant_color_r": {
+      "fn_mean": 196.03692307692307,
+      "tp_mean": 213.59910714285712,
+      "mann_whitney_u": 179.5,
+      "p_value": 0.004528717896512758
+    },
+    "dominant_color_g": {
+      "fn_mean": 199.8323076923077,
+      "tp_mean": 212.39535714285716,
+      "mann_whitney_u": 194.5,
+      "p_value": 0.009200400970567856
+    },
+    "dominant_color_b": {
+      "fn_mean": 206.1346153846154,
+      "tp_mean": 212.31750000000002,
+      "mann_whitney_u": 191.0,
+      "p_value": 0.007753271561555681
+    }
+  }
+}

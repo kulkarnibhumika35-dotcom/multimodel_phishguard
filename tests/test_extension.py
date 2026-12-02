@@ -206,6 +206,10 @@ class TestExtensionHTMLAndCSS:
         required_ids = [
             "current-url",
             "analyze-btn",
+            "screenshot-preview-section",
+            "screenshot-preview-msg",
+            "screenshot-frame",
+            "screenshot-preview-img",
             "loading",
             "error-msg",
             "result-section",
@@ -233,6 +237,9 @@ class TestExtensionHTMLAndCSS:
         ]
         for el_id in required_ids:
             assert f'id="{el_id}"' in html, f"Missing element with id='{el_id}' in popup.html"
+
+        # Final analysis result must appear below the screenshot preview in layout order
+        assert html.index('id="screenshot-preview-section"') < html.index('id="result-section"')
 
     def test_popup_css_contains_three_class_and_state_styles(self):
         assert os.path.isfile(POPUP_CSS_PATH)
@@ -266,6 +273,11 @@ class TestExtensionHTMLAndCSS:
             ".badge-candidate",
             ".badge-threat",
             ".badge-malware",
+            ".screenshot-section",
+            ".screenshot-frame",
+            ".screenshot-img",
+            ".screenshot-msg-ok",
+            ".screenshot-msg-warn",
         ]
         for cls in required_classes:
             assert cls in css, f"Missing CSS class '{cls}' in popup.css"
@@ -307,6 +319,7 @@ class TestExtensionBackendContractAlignment:
             "visual_status",
             "model_routing",
             "is_shadow_mode",
+            "ambiguity_flag",
             "url_model_result",
             "visual_model_result",
             "multimodal_model_result",

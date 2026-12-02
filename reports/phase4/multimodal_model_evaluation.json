@@ -1,0 +1,171 @@
+{
+  "model_info": {
+    "key": "multimodal",
+    "display_name": "Multimodal Feature-Fused Classifier",
+    "model_path": "ml/models/multimodal_model.joblib",
+    "model_type": "RandomForestClassifier",
+    "feature_count": 51,
+    "feature_names": [
+      "url_length",
+      "hostname_length",
+      "num_dots",
+      "num_hyphens",
+      "num_underscores",
+      "num_slashes",
+      "num_at",
+      "num_question_marks",
+      "num_ampersands",
+      "num_equals",
+      "num_percent",
+      "num_digits",
+      "num_subdomains",
+      "is_https",
+      "has_ip_address",
+      "has_suspicious_tld",
+      "has_suspicious_keyword",
+      "path_length",
+      "query_length",
+      "url_entropy",
+      "has_visual_features",
+      "width",
+      "height",
+      "aspect_ratio",
+      "mean_brightness",
+      "std_brightness",
+      "mean_blue",
+      "mean_green",
+      "mean_red",
+      "std_blue",
+      "std_green",
+      "std_red",
+      "color_variance",
+      "edge_density",
+      "image_entropy",
+      "dominant_color_b",
+      "dominant_color_g",
+      "dominant_color_r",
+      "dominant_color_proportion",
+      "dominant_color_1_b",
+      "dominant_color_1_g",
+      "dominant_color_1_r",
+      "dominant_color_1_proportion",
+      "dominant_color_2_b",
+      "dominant_color_2_g",
+      "dominant_color_2_r",
+      "dominant_color_2_proportion",
+      "dominant_color_3_b",
+      "dominant_color_3_g",
+      "dominant_color_3_r",
+      "dominant_color_3_proportion"
+    ],
+    "classification_task": "2-class binary",
+    "classes": [
+      "unverified_candidate",
+      "phishing"
+    ],
+    "class_mapping": {
+      "0": "unverified_candidate",
+      "1": "phishing"
+    }
+  },
+  "dataset_info": {
+    "dataset_name": "multimodal_test.csv",
+    "dataset_path": "datasets/processed/multimodal_test.csv",
+    "dataset_sha256": "22bf33edd5b091983dfb6121fdc5e6c3e10295f66fb4204e61ba08da70dec366",
+    "total_samples": 296,
+    "class_distribution": {
+      "unverified_candidate": 159,
+      "phishing": 137
+    }
+  },
+  "metrics": {
+    "accuracy": 0.9864864864864865,
+    "accuracy_percentage": 98.64864864864865,
+    "macro_avg": {
+      "precision": 0.9877300613496933,
+      "recall": 0.9854014598540146,
+      "f1_score": 0.986381412468369
+    },
+    "weighted_avg": {
+      "precision": 0.9868181064500082,
+      "recall": 0.9864864864864865,
+      "f1_score": 0.9864703212529301
+    },
+    "roc_auc": {
+      "binary_roc_auc": 0.9986686865904605,
+      "macro_ovr_roc_auc": 0.9986686865904605,
+      "weighted_ovr_roc_auc": 0.9986686865904605
+    },
+    "per_class": {
+      "unverified_candidate": {
+        "class_index": 0,
+        "precision": 0.9754601226993865,
+        "recall": 1.0,
+        "f1_score": 0.9875776397515528,
+        "support": 159,
+        "true_positives": 159,
+        "false_positives": 4,
+        "false_negatives": 0,
+        "true_negatives": 133,
+        "false_positive_rate": 0.029197080291970802
+      },
+      "phishing": {
+        "class_index": 1,
+        "precision": 1.0,
+        "recall": 0.9708029197080292,
+        "f1_score": 0.9851851851851852,
+        "support": 137,
+        "true_positives": 133,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "true_negatives": 159,
+        "false_positive_rate": 0.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        159,
+        0
+      ],
+      [
+        4,
+        133
+      ]
+    ],
+    "classification_report": {
+      "unverified_candidate": {
+        "precision": 0.9754601226993865,
+        "recall": 1.0,
+        "f1-score": 0.9875776397515528,
+        "support": 159.0
+      },
+      "phishing": {
+        "precision": 1.0,
+        "recall": 0.9708029197080292,
+        "f1-score": 0.9851851851851852,
+        "support": 137.0
+      },
+      "accuracy": 0.9864864864864865,
+      "macro avg": {
+        "precision": 0.9877300613496933,
+        "recall": 0.9854014598540146,
+        "f1-score": 0.986381412468369,
+        "support": 296.0
+      },
+      "weighted avg": {
+        "precision": 0.9868181064500082,
+        "recall": 0.9864864864864865,
+        "f1-score": 0.9864703212529301,
+        "support": 296.0
+      }
+    },
+    "classification_report_text": "                      precision    recall  f1-score   support\n\nunverified_candidate       0.98      1.00      0.99       159\n            phishing       1.00      0.97      0.99       137\n\n            accuracy                           0.99       296\n           macro avg       0.99      0.99      0.99       296\n        weighted avg       0.99      0.99      0.99       296\n"
+  },
+  "evaluation_timestamp": "2026-11-09T09:22:42.332264+00:00",
+  "notes_and_caveats": [
+    "Evaluated on multimodal_test.csv (N=296, fused 20 URL + 1 indicator + 30 visual features).",
+    "Class 0 represents unverified Tranco candidates, NOT verified benign ground truth.",
+    "Does not predict malware distribution (malware is handled by URL-model preemption in Decision Arbiter)."
+  ],
+  "plot_path": "reports/phase4/multimodal_confusion_matrix.png"
+}
