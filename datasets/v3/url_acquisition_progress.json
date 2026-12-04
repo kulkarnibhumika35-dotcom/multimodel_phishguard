@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-04T12:14:21.273206+00:00",
-  "target_verified_urls": 500,
-  "verified_count": 500,
-  "quarantined_or_rejected_count": 489,
-  "batches_completed": 12,
-  "elapsed_seconds": 248.69,
+  "updated_at": "2026-12-04T18:59:17.492098+00:00",
+  "target_verified_urls": 11000,
+  "verified_count": 11000,
+  "quarantined_or_rejected_count": 22003,
+  "batches_completed": 35,
+  "elapsed_seconds": 2173.98,
   "unavailable_reputation_services": [
     {
       "service": "google_safe_browsing_web_risk",

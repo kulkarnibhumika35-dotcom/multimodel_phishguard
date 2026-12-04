@@ -1,0 +1,18 @@
+{
+  "model_role": "multimodal_model_candidate_v3",
+  "feature_version": "3.0-public-suffix-brand-aware",
+  "feature_count": 51,
+  "best_hyperparameters": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_split": 5,
+    "min_samples_leaf": 1,
+    "max_features": "sqrt"
+  },
+  "random_state": 42,
+  "fit_seconds": 0.35,
+  "cv5_f1_mean": 0.8343,
+  "trained_at": "2026-12-04T19:37:29.443734+00:00",
+  "train_dataset_sha256": "13bc60543071805fb66a41680e6dd09e509d119aea704c287c20868974d471d9",
+  "model_sha256": "dbdae8beefe25609b6b2c39933bf9aca8255b0423087fbf9528f92fa2f0e046b"
+}

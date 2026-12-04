@@ -1,0 +1,5 @@
+Dataset,Train,Val,Test,Total,Classes
+URL v3,57039,12223,12224,81486,"{'phishing': 33683, 'legitimate': 24437, 'malware_distribution': 23366}"
+Visual v3,412,91,90,593,"{'legitimate': 317, 'phishing': 276}"
+Multimodal v3,412,91,90,593,"{'legitimate': 317, 'phishing': 276}"
+Independent Eval Cohort,0,0,136,136,"{'legitimate': 55, 'phishing': 51, 'malware_distribution': 30}"

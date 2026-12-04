@@ -37,6 +37,8 @@ datasets/v3_pilot/*.jsonl
 *.parquet
 # ML model artifacts
 ml/models/url_model.joblib
+ml/models_legacy_v1_backup/*.joblib
+ml/models_v3_candidate/url_model.joblib
 ml/models/*.pkl
 ml/models/*.h5
 *.onnx

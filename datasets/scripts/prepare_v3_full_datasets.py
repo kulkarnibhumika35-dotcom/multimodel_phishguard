@@ -27,6 +27,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from datasets.scripts.acquire_v3_benign_urls import DEFAULT_V3_DIR
+from datasets.scripts.acquire_v3_screenshots import is_uncertain_benign_record
 from datasets.scripts.benign_verification_pipeline import (
     REGRESSION_HOLDOUT_DOMAINS,
     UNAVAILABLE_REPUTATION_SERVICES,
@@ -211,6 +212,7 @@ def build_v3_full_datasets(
 
     mm_raw_records: list[dict[str, Any]] = []
     mm_domains_seen_cats: dict[str, set[str]] = defaultdict(set)
+    mm_low_entropy_excluded = 0
     for man_path in (benign_shot_man, phish_shot_man):
         if os.path.isfile(man_path):
             with open(man_path, "r", encoding="utf-8") as f:
@@ -221,13 +223,21 @@ def build_v3_full_datasets(
                     dom = extract_registered_domain_psl(rec["url"])
                     if not dom or dom in REGRESSION_HOLDOUT_DOMAINS or dom in KNOWN_CONFLICTING_DOMAINS:
                         continue
+                    if rec.get("threat_category") == "legitimate" and is_uncertain_benign_record(rec)[0]:
+                        continue
+                    ent_val = float((rec.get("visual_features") or {}).get("image_entropy", 0.0))
+                    if ent_val < 0.50:
+                        mm_low_entropy_excluded += 1
+                        continue
                     rec["registered_domain"] = dom
                     mm_raw_records.append(rec)
                     mm_domains_seen_cats[dom].add(rec["threat_category"])
 
-    # ── 2. Load Newly Verified Benign URLs ───────────────────────────
+    # ── 2. Load Newly Verified Benign URLs (Excluding Uncertain / Flagged Records) ──
     verified_benign_path = os.path.join(v3_dir, "benign_urls_verified.jsonl")
+    uncertain_benign_path = os.path.join(v3_dir, "uncertain_benign_excluded.jsonl")
     live_benign_records: list[dict[str, Any]] = []
+    uncertain_benign_records: list[dict[str, Any]] = []
     if os.path.isfile(verified_benign_path):
         with open(verified_benign_path, "r", encoding="utf-8") as f:
             for line in f:
@@ -240,6 +250,10 @@ def build_v3_full_datasets(
                 dom = extract_registered_domain_psl(eff_u)
                 if not dom or dom in REGRESSION_HOLDOUT_DOMAINS or dom in KNOWN_CONFLICTING_DOMAINS:
                     continue
+                uncertain, why_unc = is_uncertain_benign_record(rec)
+                if uncertain:
+                    uncertain_benign_records.append({"url": eff_u, "registered_domain": dom, "reason": why_unc})
+                    continue
                 live_benign_records.append({
                     "url": eff_u,
                     "registered_domain": dom,
@@ -250,6 +264,9 @@ def build_v3_full_datasets(
                     "verification_confidence": rec.get("verification_confidence", "provisionally_accepted"),
                     "audit_record": rec,
                 })
+    with open(uncertain_benign_path, "w", encoding="utf-8") as f_unc:
+        for urec in uncertain_benign_records:
+            f_unc.write(json.dumps(urec) + "\n")
 
     # Add screenshot benign URLs if not already in live_benign_records
     live_benign_url_set = {r["url"] for r in live_benign_records}
@@ -475,56 +492,69 @@ def build_v3_full_datasets(
             seen_mm_dhashes.append(dh)
         clean_mm_records.append(mr)
 
-    # ── 6. Reserve ~120 Verified Disjoint Domains for Independent Real-World Eval Cohort ──
-    # Reserve strictly URL-only non-multimodal verified domains so multimodal stays full size
-    mm_domain_set = {r["registered_domain"] for r in clean_mm_records}
-    indep_candidates_legit = sorted(
-        {r["registered_domain"] for r in clean_url_records if r["threat_category"] == "legitimate" and r["registered_domain"] not in mm_domain_set and r["source"] != "phiusiil_cc_by_4_0"}
-    )
-    indep_candidates_phish = sorted(
-        {r["registered_domain"] for r in clean_url_records if r["threat_category"] == "phishing" and r["registered_domain"] not in mm_domain_set}
-    )
-    indep_candidates_mal = sorted(
-        {r["registered_domain"] for r in clean_url_records if r["threat_category"] == "malware_distribution" and r["registered_domain"] not in mm_domain_set}
-    )
-    rng.shuffle(indep_candidates_legit)
-    rng.shuffle(indep_candidates_phish)
-    rng.shuffle(indep_candidates_mal)
-
-    reserved_indep_doms = (
-        set(indep_candidates_legit[:50])
-        | set(indep_candidates_phish[:50])
-        | set(indep_candidates_mal[:30])
-    )
+    # ── 6. Preserve or Reserve Independent Real-World Eval Cohort (~130 Disjoint Domains) ──
+    existing_indep_path = os.path.join(v3_dir, "independent_eval_cohort.csv")
+    checkpoint_indep_path = os.path.join(PROJECT_ROOT, "datasets", "v3_phase2b_checkpoint", "independent_eval_cohort.csv")
+    seed_indep_path = None
+    if os.path.isfile(existing_indep_path):
+        seed_indep_path = existing_indep_path
+    elif os.path.abspath(v3_dir) == os.path.abspath(DEFAULT_V3_DIR) and os.path.isfile(checkpoint_indep_path):
+        seed_indep_path = checkpoint_indep_path
 
     indep_cohort_rows: list[dict[str, Any]] = []
-    # Add targeted regression holdout URLs
-    holdout_urls = [
-        ("https://claude.ai/", "legitimate", "targeted_regression_holdout"),
-        ("https://github.com/", "legitimate", "targeted_regression_holdout"),
-        ("https://www.wikipedia.org/", "legitimate", "targeted_regression_holdout"),
-        ("https://www.google.com/", "legitimate", "targeted_regression_holdout"),
-        ("https://www.microsoft.com/", "legitimate", "targeted_regression_holdout"),
-        ("https://tbcpl.lol/", "phishing", "targeted_regression_holdout"),
-    ]
-    for hu, hcat, hgrp in holdout_urls:
-        feats = extract_url_features(hu, feature_version=URL_FEATURE_VERSION_V3)
-        row = {
-            "url": hu,
-            "registered_domain": extract_registered_domain_psl(hu),
-            "threat_category": hcat,
-            "cohort_role": hgrp,
-            "feature_version": URL_FEATURE_VERSION_V3,
-        }
-        row.update(feats)
-        indep_cohort_rows.append(row)
+    reserved_indep_doms: set[str] = set()
+    if seed_indep_path is not None:
+        with open(seed_indep_path, "r", encoding="utf-8", errors="replace", newline="") as f:
+            for row in csv.DictReader(f):
+                indep_cohort_rows.append(row)
+                if row.get("cohort_role") == "independent_disjoint_eval" and row.get("registered_domain"):
+                    reserved_indep_doms.add(row["registered_domain"])
 
-    indep_seen_doms: set[str] = set()
-    final_url_records: list[dict[str, Any]] = []
-    for r in clean_url_records:
-        dom = r["registered_domain"]
-        if dom in reserved_indep_doms:
-            if dom not in indep_seen_doms:
+    if not reserved_indep_doms:
+        mm_domain_set = {r["registered_domain"] for r in clean_mm_records}
+        indep_candidates_legit = sorted(
+            {r["registered_domain"] for r in clean_url_records if r["threat_category"] == "legitimate" and r["registered_domain"] not in mm_domain_set and r["source"] != "phiusiil_cc_by_4_0"}
+        )
+        indep_candidates_phish = sorted(
+            {r["registered_domain"] for r in clean_url_records if r["threat_category"] == "phishing" and r["registered_domain"] not in mm_domain_set}
+        )
+        indep_candidates_mal = sorted(
+            {r["registered_domain"] for r in clean_url_records if r["threat_category"] == "malware_distribution" and r["registered_domain"] not in mm_domain_set}
+        )
+        rng.shuffle(indep_candidates_legit)
+        rng.shuffle(indep_candidates_phish)
+        rng.shuffle(indep_candidates_mal)
+
+        reserved_indep_doms = (
+            set(indep_candidates_legit[:50])
+            | set(indep_candidates_phish[:50])
+            | set(indep_candidates_mal[:30])
+        )
+
+        holdout_urls = [
+            ("https://claude.ai/", "legitimate", "targeted_regression_holdout"),
+            ("https://github.com/", "legitimate", "targeted_regression_holdout"),
+            ("https://www.wikipedia.org/", "legitimate", "targeted_regression_holdout"),
+            ("https://www.google.com/", "legitimate", "targeted_regression_holdout"),
+            ("https://www.microsoft.com/", "legitimate", "targeted_regression_holdout"),
+            ("https://tbcpl.lol/", "phishing", "targeted_regression_holdout"),
+        ]
+        for hu, hcat, hgrp in holdout_urls:
+            feats = extract_url_features(hu, feature_version=URL_FEATURE_VERSION_V3)
+            row = {
+                "url": hu,
+                "registered_domain": extract_registered_domain_psl(hu),
+                "threat_category": hcat,
+                "cohort_role": hgrp,
+                "feature_version": URL_FEATURE_VERSION_V3,
+            }
+            row.update(feats)
+            indep_cohort_rows.append(row)
+
+        indep_seen_doms: set[str] = set()
+        for r in clean_url_records:
+            dom = r["registered_domain"]
+            if dom in reserved_indep_doms and dom not in indep_seen_doms:
                 indep_seen_doms.add(dom)
                 feats = extract_url_features(r["url"], feature_version=URL_FEATURE_VERSION_V3)
                 row = {
@@ -536,8 +566,9 @@ def build_v3_full_datasets(
                 }
                 row.update(feats)
                 indep_cohort_rows.append(row)
-        else:
-            final_url_records.append(r)
+
+    final_url_records = [r for r in clean_url_records if r["registered_domain"] not in reserved_indep_doms]
+    clean_mm_records = [r for r in clean_mm_records if r["registered_domain"] not in reserved_indep_doms]
 
     # ── 7. Build Global Registered-Domain Partition (Multimodal First, Then Unified URL) ──
     mm_dom_info: dict[str, tuple[str, int]] = {}
@@ -716,6 +747,10 @@ def build_v3_full_datasets(
             (url_dom_sets["train"] | url_dom_sets["val"] | url_dom_sets["test"]
              | mm_dom_sets["train"] | mm_dom_sets["val"] | mm_dom_sets["test"]) & REGRESSION_HOLDOUT_DOMAINS
         ),
+        "independent_eval_overlap_in_any_split": len(
+            (url_dom_sets["train"] | url_dom_sets["val"] | url_dom_sets["test"]
+             | mm_dom_sets["train"] | mm_dom_sets["val"] | mm_dom_sets["test"]) & reserved_indep_doms
+        ),
     }
 
     sha_sets = {p: {r["screenshot_sha256"] for r in mm_splits[p]} for p in ("train", "val", "test")}
@@ -774,6 +809,8 @@ def build_v3_full_datasets(
             "openphish_community_excluded": openphish_excluded_count,
             "tranco_raw_unverified_excluded_from_supervised": tranco_unverified_count,
             "unverified_candidates_retained_separately": tranco_unver_written,
+            "uncertain_benign_excluded": len(uncertain_benign_records),
+            "mm_low_entropy_excluded": mm_low_entropy_excluded,
             "regression_holdouts_excluded": sorted(REGRESSION_HOLDOUT_DOMAINS),
             "unavailable_reputation_services": UNAVAILABLE_REPUTATION_SERVICES,
         },

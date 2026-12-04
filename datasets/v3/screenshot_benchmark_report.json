@@ -1,0 +1,104 @@
+{
+  "generated_at": "2026-12-04T14:39:59.750115+00:00",
+  "sample_size": 100,
+  "cpu_cores": 12,
+  "results": [
+    {
+      "backend": "legacy",
+      "workers": 2,
+      "cohort_size": 100,
+      "captured_ok": 42,
+      "failed_or_blank": 58,
+      "failure_rate_pct": 58.0,
+      "elapsed_seconds": 1044.75,
+      "captures_per_min": 2.41,
+      "cpu_seconds_observed": 241.11,
+      "system_cpu_utilization_pct": 1.92,
+      "mean_rss_mb": 1257.6,
+      "peak_rss_mb": 2543.2,
+      "exact_1920x1080_pct": 100.0,
+      "mean_brightness": 213.51,
+      "mean_image_entropy": 2.1987,
+      "failure_reasons": {
+        "browser_timeout_18s": 55,
+        "blank_nearly_blank_sparse_edges": 1,
+        "empty_output_rc_0": 1,
+        "blank_pure_blank_image": 1
+      }
+    },
+    {
+      "backend": "cdp_pool",
+      "workers": 2,
+      "cohort_size": 100,
+      "captured_ok": 83,
+      "failed_or_blank": 17,
+      "failure_rate_pct": 17.0,
+      "elapsed_seconds": 490.04,
+      "captures_per_min": 10.16,
+      "cpu_seconds_observed": 531.42,
+      "system_cpu_utilization_pct": 9.04,
+      "mean_rss_mb": 2503.9,
+      "peak_rss_mb": 4552.7,
+      "exact_1920x1080_pct": 100.0,
+      "mean_brightness": 187.91,
+      "mean_image_entropy": 2.6624,
+      "failure_reasons": {
+        "unsafe_redirect:cross_domain_redirect:bbc.co.uk->bbc.com": 1,
+        "http_status_403": 11,
+        "browser_timeout_18s": 3,
+        "http_status_400": 1,
+        "cdp_nav_error:net::ERR_HTTP_RESPONSE_CODE_FAILURE": 1
+      }
+    },
+    {
+      "backend": "cdp_pool",
+      "workers": 4,
+      "cohort_size": 100,
+      "captured_ok": 75,
+      "failed_or_blank": 25,
+      "failure_rate_pct": 25.0,
+      "elapsed_seconds": 497.96,
+      "captures_per_min": 9.04,
+      "cpu_seconds_observed": 879.36,
+      "system_cpu_utilization_pct": 14.72,
+      "mean_rss_mb": 4935.8,
+      "peak_rss_mb": 7300.5,
+      "exact_1920x1080_pct": 100.0,
+      "mean_brightness": 190.58,
+      "mean_image_entropy": 2.6342,
+      "failure_reasons": {
+        "unsafe_redirect:cross_domain_redirect:bbc.co.uk->bbc.com": 1,
+        "http_status_403": 10,
+        "browser_timeout_18s": 11,
+        "http_status_400": 1,
+        "blank_nearly_blank_sparse_edges": 1,
+        "cdp_nav_error:net::ERR_HTTP_RESPONSE_CODE_FAILURE": 1
+      }
+    },
+    {
+      "backend": "cdp_pool",
+      "workers": 6,
+      "cohort_size": 100,
+      "captured_ok": 74,
+      "failed_or_blank": 26,
+      "failure_rate_pct": 26.0,
+      "elapsed_seconds": 452.2,
+      "captures_per_min": 9.82,
+      "cpu_seconds_observed": 814.8,
+      "system_cpu_utilization_pct": 15.02,
+      "mean_rss_mb": 4547.4,
+      "peak_rss_mb": 6549.7,
+      "exact_1920x1080_pct": 100.0,
+      "mean_brightness": 195.78,
+      "mean_image_entropy": 2.5032,
+      "failure_reasons": {
+        "unsafe_redirect:cross_domain_redirect:bbc.co.uk->bbc.com": 1,
+        "cdp_error:": 1,
+        "http_status_403": 9,
+        "browser_timeout_18s": 13,
+        "http_status_400": 1,
+        "cdp_nav_error:net::ERR_HTTP_RESPONSE_CODE_FAILURE": 1
+      }
+    }
+  ]
+}

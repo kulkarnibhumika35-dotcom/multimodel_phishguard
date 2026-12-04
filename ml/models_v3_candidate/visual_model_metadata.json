@@ -1,0 +1,11 @@
+{
+  "model_role": "visual_model_candidate_v3",
+  "feature_count": 30,
+  "n_estimators": 100,
+  "random_state": 42,
+  "fit_seconds": 0.32,
+  "cv5_f1_mean": 0.758,
+  "trained_at": "2026-12-04T19:37:13.340957+00:00",
+  "train_dataset_sha256": "4d015fff5ac6398bae6af096635cc818f31dcf46f74154832248d37822fcf9ad",
+  "model_sha256": "f1dcec9b5104bf5495e934047472f00a2968e48670bd6ffc9c35f06c5ddb1716"
+}

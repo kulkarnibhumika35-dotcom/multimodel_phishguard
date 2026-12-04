@@ -1,0 +1,1789 @@
+{
+  "generated_at": "2026-12-04T19:39:12.259789+00:00",
+  "production_hashes_preserved": {
+    ".gitkeep": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "class_mapping.json": "73751a60faed47bbf2b0be3eda2386e09a00cf977c905cc0a43ec10fadc3c714",
+    "feature_names.json": "6aba468f393ce9cb932540ba529c9ca3692ced9394e3cf72aa974b26fa106b72",
+    "multimodal_class_mapping.json": "b432269c8b696590ac0b26611062469b6acba9527786704b9fb04f9da856e018",
+    "multimodal_feature_names.json": "453ae458b1d4c2d67945cc498bfdc7886875f6e9afcc7a6ce0a9ccf1c8073f2e",
+    "multimodal_model.joblib": "a59c0092c21122cb26c0bf4b0f5a72b0613de28493373d4c299bbd6f17ea1ca3",
+    "url_model.joblib": "393fc42f42ce4c5050effd2f91de205e92e92e38a35a27ae3d1e1a9dcfee706f",
+    "visual_class_mapping.json": "b432269c8b696590ac0b26611062469b6acba9527786704b9fb04f9da856e018",
+    "visual_feature_names.json": "4f55f80fd42d4c69932cdfe0db2a1652964dfb5a11556dc24eced11172d94974",
+    "visual_model.joblib": "2993b64b079944af7ae967bbe3aeaaa3d4838662780954f70812477ce0be7885"
+  },
+  "v3_candidate_models": {
+    "url": {
+      "meta": {
+        "model_role": "url_model_candidate_v3",
+        "feature_version": "3.0-public-suffix-brand-aware",
+        "feature_count": 20,
+        "n_estimators": 100,
+        "random_state": 42,
+        "fit_seconds": 0.74,
+        "trained_at": "2026-12-04T19:37:11.325564+00:00",
+        "train_dataset_sha256": "ea6366c5af05a301dff14e246dd04d331d9999136f68c90e85c988cddfd42cac",
+        "model_sha256": "c38fe3584d9c4457e450f07399782c7e72ed5e495df2ea11de9eab2dea4532c9"
+      },
+      "val": {
+        "n_samples": 12223,
+        "accuracy": 0.9212,
+        "precision_macro": 0.9241,
+        "recall_macro": 0.9248,
+        "f1_macro": 0.9243,
+        "precision_weighted": 0.922,
+        "recall_weighted": 0.9212,
+        "f1_weighted": 0.9215,
+        "roc_auc_ovr_macro": 0.9812,
+        "fpr_macro": 0.0407,
+        "legitimate_as_threat_fpr": 0.0998,
+        "confusion_matrix": [
+          [
+            3300,
+            358,
+            8
+          ],
+          [
+            482,
+            4541,
+            29
+          ],
+          [
+            11,
+            75,
+            3419
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 3666,
+            "precision": 0.87,
+            "recall": 0.9002,
+            "f1": 0.8848,
+            "fpr": 0.0576,
+            "roc_auc_ovr": 0.9743
+          },
+          "phishing": {
+            "support": 5052,
+            "precision": 0.9129,
+            "recall": 0.8989,
+            "f1": 0.9058,
+            "fpr": 0.0604,
+            "roc_auc_ovr": 0.9719
+          },
+          "malware_distribution": {
+            "support": 3505,
+            "precision": 0.9893,
+            "recall": 0.9755,
+            "f1": 0.9823,
+            "fpr": 0.0042,
+            "roc_auc_ovr": 0.9975
+          }
+        }
+      },
+      "test": {
+        "n_samples": 12224,
+        "accuracy": 0.8879,
+        "precision_macro": 0.8943,
+        "recall_macro": 0.8959,
+        "f1_macro": 0.8935,
+        "precision_weighted": 0.893,
+        "recall_weighted": 0.8879,
+        "f1_weighted": 0.8889,
+        "roc_auc_ovr_macro": 0.9686,
+        "fpr_macro": 0.0571,
+        "legitimate_as_threat_fpr": 0.0985,
+        "confusion_matrix": [
+          [
+            3305,
+            354,
+            7
+          ],
+          [
+            832,
+            4205,
+            15
+          ],
+          [
+            19,
+            143,
+            3344
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 3666,
+            "precision": 0.7952,
+            "recall": 0.9015,
+            "f1": 0.8451,
+            "fpr": 0.0994,
+            "roc_auc_ovr": 0.9572
+          },
+          "phishing": {
+            "support": 5052,
+            "precision": 0.8943,
+            "recall": 0.8323,
+            "f1": 0.8622,
+            "fpr": 0.0693,
+            "roc_auc_ovr": 0.9528
+          },
+          "malware_distribution": {
+            "support": 3506,
+            "precision": 0.9935,
+            "recall": 0.9538,
+            "f1": 0.9732,
+            "fpr": 0.0025,
+            "roc_auc_ovr": 0.9959
+          }
+        }
+      }
+    },
+    "visual": {
+      "meta": {
+        "model_role": "visual_model_candidate_v3",
+        "feature_count": 30,
+        "n_estimators": 100,
+        "random_state": 42,
+        "fit_seconds": 0.32,
+        "cv5_f1_mean": 0.758,
+        "trained_at": "2026-12-04T19:37:13.340957+00:00",
+        "train_dataset_sha256": "4d015fff5ac6398bae6af096635cc818f31dcf46f74154832248d37822fcf9ad",
+        "model_sha256": "f1dcec9b5104bf5495e934047472f00a2968e48670bd6ffc9c35f06c5ddb1716"
+      },
+      "val": {
+        "n_samples": 91,
+        "accuracy": 0.7253,
+        "precision": 0.7179,
+        "recall": 0.6667,
+        "f1_score": 0.6914,
+        "f1_macro": 0.7219,
+        "fpr": 0.2245,
+        "roc_auc": 0.8093,
+        "confusion_matrix": [
+          [
+            38,
+            11
+          ],
+          [
+            14,
+            28
+          ]
+        ],
+        "tn": 38,
+        "fp": 11,
+        "fn": 14,
+        "tp": 28
+      },
+      "test": {
+        "n_samples": 90,
+        "accuracy": 0.7222,
+        "precision": 0.6809,
+        "recall": 0.7619,
+        "f1_score": 0.7191,
+        "f1_macro": 0.7222,
+        "fpr": 0.3125,
+        "roc_auc": 0.8061,
+        "confusion_matrix": [
+          [
+            33,
+            15
+          ],
+          [
+            10,
+            32
+          ]
+        ],
+        "tn": 33,
+        "fp": 15,
+        "fn": 10,
+        "tp": 32
+      }
+    },
+    "multimodal": {
+      "meta": {
+        "model_role": "multimodal_model_candidate_v3",
+        "feature_version": "3.0-public-suffix-brand-aware",
+        "feature_count": 51,
+        "best_hyperparameters": {
+          "n_estimators": 100,
+          "max_depth": null,
+          "min_samples_split": 5,
+          "min_samples_leaf": 1,
+          "max_features": "sqrt"
+        },
+        "random_state": 42,
+        "fit_seconds": 0.35,
+        "cv5_f1_mean": 0.8343,
+        "trained_at": "2026-12-04T19:37:29.443734+00:00",
+        "train_dataset_sha256": "13bc60543071805fb66a41680e6dd09e509d119aea704c287c20868974d471d9",
+        "model_sha256": "dbdae8beefe25609b6b2c39933bf9aca8255b0423087fbf9528f92fa2f0e046b"
+      },
+      "val": {
+        "n_samples": 91,
+        "accuracy": 0.7802,
+        "precision": 0.7619,
+        "recall": 0.7619,
+        "f1_score": 0.7619,
+        "f1_macro": 0.7789,
+        "fpr": 0.2041,
+        "roc_auc": 0.8664,
+        "confusion_matrix": [
+          [
+            39,
+            10
+          ],
+          [
+            10,
+            32
+          ]
+        ],
+        "tn": 39,
+        "fp": 10,
+        "fn": 10,
+        "tp": 32
+      },
+      "test": {
+        "n_samples": 90,
+        "accuracy": 0.7556,
+        "precision": 0.7381,
+        "recall": 0.7381,
+        "f1_score": 0.7381,
+        "f1_macro": 0.7545,
+        "fpr": 0.2292,
+        "roc_auc": 0.8557,
+        "confusion_matrix": [
+          [
+            37,
+            11
+          ],
+          [
+            11,
+            31
+          ]
+        ],
+        "tn": 37,
+        "fp": 11,
+        "fn": 11,
+        "tp": 31
+      }
+    }
+  },
+  "common_uncontaminated_comparisons": {
+    "independent_eval_unseen_both": {
+      "n_samples": 45,
+      "class_counts": {
+        "legitimate": 34,
+        "phishing": 7,
+        "malware_distribution": 4
+      },
+      "v1_legacy": {
+        "n_samples": 45,
+        "accuracy": 0.6,
+        "precision_macro": 0.76,
+        "recall_macro": 0.8235,
+        "f1_macro": 0.6925,
+        "precision_weighted": 0.888,
+        "recall_weighted": 0.6,
+        "f1_weighted": 0.6405,
+        "roc_auc_ovr_macro": 0.8377,
+        "fpr_macro": 0.1579,
+        "legitimate_as_threat_fpr": 0.5294,
+        "confusion_matrix": [
+          [
+            16,
+            18,
+            0
+          ],
+          [
+            0,
+            7,
+            0
+          ],
+          [
+            0,
+            0,
+            4
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 34,
+            "precision": 1.0,
+            "recall": 0.4706,
+            "f1": 0.64,
+            "fpr": 0.0,
+            "roc_auc_ovr": 0.75
+          },
+          "phishing": {
+            "support": 7,
+            "precision": 0.28,
+            "recall": 1.0,
+            "f1": 0.4375,
+            "fpr": 0.4737,
+            "roc_auc_ovr": 0.7632
+          },
+          "malware_distribution": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "roc_auc_ovr": 1.0
+          }
+        }
+      },
+      "v3_candidate": {
+        "n_samples": 45,
+        "accuracy": 0.8667,
+        "precision_macro": 0.8374,
+        "recall_macro": 0.9034,
+        "f1_macro": 0.8576,
+        "precision_weighted": 0.9041,
+        "recall_weighted": 0.8667,
+        "f1_weighted": 0.8773,
+        "roc_auc_ovr_macro": 0.9752,
+        "fpr_macro": 0.0742,
+        "legitimate_as_threat_fpr": 0.1471,
+        "confusion_matrix": [
+          [
+            29,
+            5,
+            0
+          ],
+          [
+            1,
+            6,
+            0
+          ],
+          [
+            0,
+            0,
+            4
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 34,
+            "precision": 0.9667,
+            "recall": 0.8529,
+            "f1": 0.9062,
+            "fpr": 0.0909,
+            "roc_auc_ovr": 0.9706
+          },
+          "phishing": {
+            "support": 7,
+            "precision": 0.5455,
+            "recall": 0.8571,
+            "f1": 0.6667,
+            "fpr": 0.1316,
+            "roc_auc_ovr": 0.9549
+          },
+          "malware_distribution": {
+            "support": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "roc_auc_ovr": 1.0
+          }
+        }
+      }
+    },
+    "independent_eval_all130": {
+      "n_samples": 130,
+      "class_counts": {
+        "legitimate": 50,
+        "phishing": 50,
+        "malware_distribution": 30
+      },
+      "v1_legacy": {
+        "n_samples": 130,
+        "accuracy": 0.8385,
+        "precision_macro": 0.8853,
+        "recall_macro": 0.86,
+        "f1_macro": 0.8558,
+        "precision_weighted": 0.8676,
+        "recall_weighted": 0.8385,
+        "f1_weighted": 0.8337,
+        "roc_auc_ovr_macro": 0.8939,
+        "fpr_macro": 0.0875,
+        "legitimate_as_threat_fpr": 0.38,
+        "confusion_matrix": [
+          [
+            31,
+            19,
+            0
+          ],
+          [
+            2,
+            48,
+            0
+          ],
+          [
+            0,
+            0,
+            30
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 50,
+            "precision": 0.9394,
+            "recall": 0.62,
+            "f1": 0.747,
+            "fpr": 0.025,
+            "roc_auc_ovr": 0.808
+          },
+          "phishing": {
+            "support": 50,
+            "precision": 0.7164,
+            "recall": 0.96,
+            "f1": 0.8205,
+            "fpr": 0.2375,
+            "roc_auc_ovr": 0.8736
+          },
+          "malware_distribution": {
+            "support": 30,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fpr": 0.0,
+            "roc_auc_ovr": 1.0
+          }
+        }
+      },
+      "v3_candidate": {
+        "n_samples": 130,
+        "accuracy": 0.8692,
+        "precision_macro": 0.889,
+        "recall_macro": 0.8778,
+        "f1_macro": 0.8827,
+        "precision_weighted": 0.8719,
+        "recall_weighted": 0.8692,
+        "f1_weighted": 0.87,
+        "roc_auc_ovr_macro": 0.9765,
+        "fpr_macro": 0.0708,
+        "legitimate_as_threat_fpr": 0.12,
+        "confusion_matrix": [
+          [
+            44,
+            6,
+            0
+          ],
+          [
+            9,
+            41,
+            0
+          ],
+          [
+            0,
+            2,
+            28
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 50,
+            "precision": 0.8302,
+            "recall": 0.88,
+            "f1": 0.8544,
+            "fpr": 0.1125,
+            "roc_auc_ovr": 0.9708
+          },
+          "phishing": {
+            "support": 50,
+            "precision": 0.8367,
+            "recall": 0.82,
+            "f1": 0.8283,
+            "fpr": 0.1,
+            "roc_auc_ovr": 0.961
+          },
+          "malware_distribution": {
+            "support": 30,
+            "precision": 1.0,
+            "recall": 0.9333,
+            "f1": 0.9655,
+            "fpr": 0.0,
+            "roc_auc_ovr": 0.9977
+          }
+        }
+      }
+    },
+    "v3_url_test_unseen_v1": {
+      "n_samples": 4627,
+      "class_counts": {
+        "phishing": 2438,
+        "malware_distribution": 520,
+        "legitimate": 1669
+      },
+      "v1_legacy": {
+        "n_samples": 4627,
+        "accuracy": 0.6056,
+        "precision_macro": 0.682,
+        "recall_macro": 0.6696,
+        "f1_macro": 0.6719,
+        "precision_weighted": 0.5933,
+        "recall_weighted": 0.6056,
+        "f1_weighted": 0.5946,
+        "roc_auc_ovr_macro": 0.7283,
+        "fpr_macro": 0.2498,
+        "legitimate_as_threat_fpr": 0.6591,
+        "confusion_matrix": [
+          [
+            569,
+            1096,
+            4
+          ],
+          [
+            701,
+            1736,
+            1
+          ],
+          [
+            0,
+            23,
+            497
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 1669,
+            "precision": 0.448,
+            "recall": 0.3409,
+            "f1": 0.3872,
+            "fpr": 0.237,
+            "roc_auc_ovr": 0.5128
+          },
+          "phishing": {
+            "support": 2438,
+            "precision": 0.6081,
+            "recall": 0.7121,
+            "f1": 0.656,
+            "fpr": 0.5112,
+            "roc_auc_ovr": 0.6755
+          },
+          "malware_distribution": {
+            "support": 520,
+            "precision": 0.99,
+            "recall": 0.9558,
+            "f1": 0.9726,
+            "fpr": 0.0012,
+            "roc_auc_ovr": 0.9967
+          }
+        }
+      },
+      "v3_candidate": {
+        "n_samples": 4627,
+        "accuracy": 0.8355,
+        "precision_macro": 0.87,
+        "recall_macro": 0.874,
+        "f1_macro": 0.8687,
+        "precision_weighted": 0.8468,
+        "recall_weighted": 0.8355,
+        "f1_weighted": 0.8369,
+        "roc_auc_ovr_macro": 0.9424,
+        "fpr_macro": 0.0942,
+        "legitimate_as_threat_fpr": 0.127,
+        "confusion_matrix": [
+          [
+            1457,
+            206,
+            6
+          ],
+          [
+            528,
+            1906,
+            4
+          ],
+          [
+            2,
+            15,
+            503
+          ]
+        ],
+        "per_class": {
+          "legitimate": {
+            "support": 1669,
+            "precision": 0.7333,
+            "recall": 0.873,
+            "f1": 0.797,
+            "fpr": 0.1792,
+            "roc_auc_ovr": 0.912
+          },
+          "phishing": {
+            "support": 2438,
+            "precision": 0.8961,
+            "recall": 0.7818,
+            "f1": 0.835,
+            "fpr": 0.101,
+            "roc_auc_ovr": 0.9162
+          },
+          "malware_distribution": {
+            "support": 520,
+            "precision": 0.9805,
+            "recall": 0.9673,
+            "f1": 0.9739,
+            "fpr": 0.0024,
+            "roc_auc_ovr": 0.9989
+          }
+        }
+      }
+    },
+    "multimodal_v3_test_unseen_both": {
+      "n_samples": 53,
+      "class_counts": {
+        "legitimate": 48,
+        "phishing": 5
+      },
+      "visual_v1_legacy": {
+        "n_samples": 53,
+        "accuracy": 0.8491,
+        "precision": 0.2857,
+        "recall": 0.4,
+        "f1_score": 0.3333,
+        "f1_macro": 0.6241,
+        "fpr": 0.1042,
+        "roc_auc": 0.6229,
+        "confusion_matrix": [
+          [
+            43,
+            5
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "tn": 43,
+        "fp": 5,
+        "fn": 3,
+        "tp": 2
+      },
+      "visual_v3_candidate": {
+        "n_samples": 53,
+        "accuracy": 0.6981,
+        "precision": 0.2105,
+        "recall": 0.8,
+        "f1_score": 0.3333,
+        "f1_macro": 0.5691,
+        "fpr": 0.3125,
+        "roc_auc": 0.7438,
+        "confusion_matrix": [
+          [
+            33,
+            15
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "tn": 33,
+        "fp": 15,
+        "fn": 1,
+        "tp": 4
+      },
+      "multimodal_v1_legacy": {
+        "n_samples": 53,
+        "accuracy": 0.3585,
+        "precision": 0.1081,
+        "recall": 0.8,
+        "f1_score": 0.1905,
+        "f1_macro": 0.3296,
+        "fpr": 0.6875,
+        "roc_auc": 0.6708,
+        "confusion_matrix": [
+          [
+            15,
+            33
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "tn": 15,
+        "fp": 33,
+        "fn": 1,
+        "tp": 4
+      },
+      "multimodal_v3_candidate": {
+        "n_samples": 53,
+        "accuracy": 0.7736,
+        "precision": 0.2667,
+        "recall": 0.8,
+        "f1_score": 0.4,
+        "f1_macro": 0.6302,
+        "fpr": 0.2292,
+        "roc_auc": 0.7625,
+        "confusion_matrix": [
+          [
+            37,
+            11
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "tn": 37,
+        "fp": 11,
+        "fn": 1,
+        "tp": 4
+      }
+    }
+  },
+  "holdout_six_evaluation": [
+    {
+      "url": "https://www.google.com/",
+      "expected": "legitimate",
+      "has_stored_db_visual": false,
+      "stored_db_id": null,
+      "v1_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.0,
+        "probabilities": {
+          "legitimate": 1.0,
+          "phishing": 0.0,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1592,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_slashes",
+            "feature_value": 2,
+            "contribution": 0.0834,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Path delimiter count (2 slashes) supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.0728,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "path_length",
+            "feature_value": 0,
+            "contribution": 0.0589,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL path length (0 characters) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_length",
+            "feature_value": 22,
+            "contribution": 0.0378,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Total URL length (22 characters) supports legitimate classification."
+          }
+        ]
+      },
+      "v3_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.053,
+        "probabilities": {
+          "legitimate": 0.947,
+          "phishing": 0.053,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1738,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.1394,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "hostname_length",
+            "feature_value": 14,
+            "contribution": 0.0727,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Hostname length (14 characters) supports legitimate classification."
+          },
+          {
+            "feature_name": "has_ip_address",
+            "feature_value": 0,
+            "contribution": 0.0473,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Standard registered domain name used instead of raw IP, supports legitimate classification."
+          },
+          {
+            "feature_name": "url_entropy",
+            "feature_value": 3.6635,
+            "contribution": 0.0468,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL Shannon entropy (3.66) supports legitimate classification."
+          }
+        ]
+      },
+      "v1_multimodal_stored": null,
+      "v3_multimodal_stored": null
+    },
+    {
+      "url": "https://claude.ai/",
+      "expected": "legitimate",
+      "has_stored_db_visual": true,
+      "stored_db_id": 37,
+      "v1_url_only": {
+        "threat_category": "phishing",
+        "risk_score": 1.0,
+        "probabilities": {
+          "legitimate": 0.0,
+          "phishing": 1.0,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "num_subdomains",
+            "feature_value": 0,
+            "contribution": 0.324,
+            "direction": "positive",
+            "impact": "increases_phishing_risk",
+            "explanation": "Normal subdomain count (0) increases phishing risk."
+          },
+          {
+            "feature_name": "num_dots",
+            "feature_value": 1,
+            "contribution": 0.3171,
+            "direction": "positive",
+            "impact": "increases_phishing_risk",
+            "explanation": "Dot count (1) in URL increases phishing risk."
+          },
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": -0.0558,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "HTTPS protocol is enabled decreases phishing risk (indicates legitimacy)."
+          },
+          {
+            "feature_name": "num_slashes",
+            "feature_value": 2,
+            "contribution": -0.0254,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "Path delimiter count (2 slashes) decreases phishing risk (indicates legitimacy)."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": -0.0192,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "Digit count in URL (0 digits) decreases phishing risk (indicates legitimacy)."
+          }
+        ]
+      },
+      "v3_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.1256,
+        "probabilities": {
+          "legitimate": 0.8744,
+          "phishing": 0.1256,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1463,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.1285,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "hostname_length",
+            "feature_value": 9,
+            "contribution": 0.1171,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Hostname length (9 characters) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_length",
+            "feature_value": 17,
+            "contribution": 0.095,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Total URL length (17 characters) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_entropy",
+            "feature_value": 3.7345,
+            "contribution": 0.0779,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL Shannon entropy (3.73) supports legitimate classification."
+          }
+        ]
+      },
+      "v1_multimodal_stored": {
+        "threat_category": "unverified_candidate",
+        "routing": "multimodal_full",
+        "risk_score": 0.08,
+        "visual_probs": {
+          "unverified_candidate": 0.23,
+          "phishing": 0.77
+        },
+        "multimodal_probs": {
+          "unverified_candidate": 0.92,
+          "phishing": 0.08
+        }
+      },
+      "v3_multimodal_stored": {
+        "threat_category": "phishing",
+        "routing": "multimodal_full",
+        "risk_score": 0.7395,
+        "visual_probs": {
+          "unverified_candidate": 0.04,
+          "phishing": 0.96
+        },
+        "multimodal_probs": {
+          "unverified_candidate": 0.2605,
+          "phishing": 0.7395
+        }
+      }
+    },
+    {
+      "url": "https://github.com/",
+      "expected": "legitimate",
+      "has_stored_db_visual": false,
+      "stored_db_id": null,
+      "v1_url_only": {
+        "threat_category": "phishing",
+        "risk_score": 1.0,
+        "probabilities": {
+          "legitimate": 0.0,
+          "phishing": 1.0,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "num_subdomains",
+            "feature_value": 0,
+            "contribution": 0.3665,
+            "direction": "positive",
+            "impact": "increases_phishing_risk",
+            "explanation": "Normal subdomain count (0) increases phishing risk."
+          },
+          {
+            "feature_name": "num_dots",
+            "feature_value": 1,
+            "contribution": 0.3213,
+            "direction": "positive",
+            "impact": "increases_phishing_risk",
+            "explanation": "Dot count (1) in URL increases phishing risk."
+          },
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": -0.0591,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "HTTPS protocol is enabled decreases phishing risk (indicates legitimacy)."
+          },
+          {
+            "feature_name": "num_slashes",
+            "feature_value": 2,
+            "contribution": -0.0234,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "Path delimiter count (2 slashes) decreases phishing risk (indicates legitimacy)."
+          },
+          {
+            "feature_name": "path_length",
+            "feature_value": 0,
+            "contribution": -0.0177,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "URL path length (0 characters) decreases phishing risk (indicates legitimacy)."
+          }
+        ]
+      },
+      "v3_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.0,
+        "probabilities": {
+          "legitimate": 1.0,
+          "phishing": 0.0,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1502,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "hostname_length",
+            "feature_value": 10,
+            "contribution": 0.1305,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Hostname length (10 characters) supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.1241,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_entropy",
+            "feature_value": 3.6835,
+            "contribution": 0.1232,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL Shannon entropy (3.68) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_length",
+            "feature_value": 18,
+            "contribution": 0.0995,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Total URL length (18 characters) supports legitimate classification."
+          }
+        ]
+      },
+      "v1_multimodal_stored": null,
+      "v3_multimodal_stored": null
+    },
+    {
+      "url": "https://www.wikipedia.org/",
+      "expected": "legitimate",
+      "has_stored_db_visual": true,
+      "stored_db_id": 38,
+      "v1_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.0511,
+        "probabilities": {
+          "legitimate": 0.9489,
+          "phishing": 0.0511,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1514,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.0942,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "num_slashes",
+            "feature_value": 2,
+            "contribution": 0.0795,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Path delimiter count (2 slashes) supports legitimate classification."
+          },
+          {
+            "feature_name": "path_length",
+            "feature_value": 0,
+            "contribution": 0.0567,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL path length (0 characters) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_length",
+            "feature_value": 25,
+            "contribution": 0.0326,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Total URL length (25 characters) supports legitimate classification."
+          }
+        ]
+      },
+      "v3_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.1432,
+        "probabilities": {
+          "legitimate": 0.8568,
+          "phishing": 0.1432,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1629,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.1535,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_entropy",
+            "feature_value": 3.8137,
+            "contribution": 0.0607,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL Shannon entropy (3.81) supports legitimate classification."
+          },
+          {
+            "feature_name": "has_ip_address",
+            "feature_value": 0,
+            "contribution": 0.0396,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Standard registered domain name used instead of raw IP, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_hyphens",
+            "feature_value": 0,
+            "contribution": 0.0322,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "No hyphens present supports legitimate classification."
+          }
+        ]
+      },
+      "v1_multimodal_stored": {
+        "threat_category": "unverified_candidate",
+        "routing": "multimodal_full",
+        "risk_score": 0.01,
+        "visual_probs": {
+          "unverified_candidate": 0.91,
+          "phishing": 0.09
+        },
+        "multimodal_probs": {
+          "unverified_candidate": 0.99,
+          "phishing": 0.01
+        }
+      },
+      "v3_multimodal_stored": {
+        "threat_category": "phishing",
+        "routing": "multimodal_full",
+        "risk_score": 0.6316,
+        "visual_probs": {
+          "unverified_candidate": 0.15,
+          "phishing": 0.85
+        },
+        "multimodal_probs": {
+          "unverified_candidate": 0.3684,
+          "phishing": 0.6316
+        }
+      }
+    },
+    {
+      "url": "https://www.microsoft.com/",
+      "expected": "legitimate",
+      "has_stored_db_visual": false,
+      "stored_db_id": null,
+      "v1_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.04,
+        "probabilities": {
+          "legitimate": 0.96,
+          "phishing": 0.04,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1634,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "has_suspicious_keyword",
+            "feature_value": 1,
+            "contribution": -0.1387,
+            "direction": "negative",
+            "impact": "reduces_legitimate_confidence",
+            "explanation": "Security or account keyword present in URL structure (reduces legitimate confidence (without indicating a confirmed threat))."
+          },
+          {
+            "feature_name": "url_entropy",
+            "feature_value": 3.6733,
+            "contribution": 0.0781,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL Shannon entropy (3.67) supports legitimate classification."
+          },
+          {
+            "feature_name": "num_slashes",
+            "feature_value": 2,
+            "contribution": 0.0755,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Path delimiter count (2 slashes) supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.0631,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          }
+        ]
+      },
+      "v3_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.105,
+        "probabilities": {
+          "legitimate": 0.895,
+          "phishing": 0.105,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1659,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.1465,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "url_entropy",
+            "feature_value": 3.6733,
+            "contribution": 0.074,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "URL Shannon entropy (3.67) supports legitimate classification."
+          },
+          {
+            "feature_name": "has_ip_address",
+            "feature_value": 0,
+            "contribution": 0.04,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Standard registered domain name used instead of raw IP, supports legitimate classification."
+          },
+          {
+            "feature_name": "url_length",
+            "feature_value": 25,
+            "contribution": 0.0324,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Total URL length (25 characters) supports legitimate classification."
+          }
+        ]
+      },
+      "v1_multimodal_stored": null,
+      "v3_multimodal_stored": null
+    },
+    {
+      "url": "https://tbcpl.lol/",
+      "expected": "phishing",
+      "has_stored_db_visual": true,
+      "stored_db_id": 34,
+      "v1_url_only": {
+        "threat_category": "phishing",
+        "risk_score": 1.0,
+        "probabilities": {
+          "legitimate": 0.0,
+          "phishing": 1.0,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "num_subdomains",
+            "feature_value": 0,
+            "contribution": 0.3317,
+            "direction": "positive",
+            "impact": "increases_phishing_risk",
+            "explanation": "Normal subdomain count (0) increases phishing risk."
+          },
+          {
+            "feature_name": "num_dots",
+            "feature_value": 1,
+            "contribution": 0.3238,
+            "direction": "positive",
+            "impact": "increases_phishing_risk",
+            "explanation": "Dot count (1) in URL increases phishing risk."
+          },
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": -0.057,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "HTTPS protocol is enabled decreases phishing risk (indicates legitimacy)."
+          },
+          {
+            "feature_name": "num_slashes",
+            "feature_value": 2,
+            "contribution": -0.0221,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "Path delimiter count (2 slashes) decreases phishing risk (indicates legitimacy)."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": -0.0151,
+            "direction": "negative",
+            "impact": "decreases_phishing_risk",
+            "explanation": "Digit count in URL (0 digits) decreases phishing risk (indicates legitimacy)."
+          }
+        ]
+      },
+      "v3_url_only": {
+        "threat_category": "legitimate",
+        "risk_score": 0.4814,
+        "probabilities": {
+          "legitimate": 0.5186,
+          "phishing": 0.4814,
+          "malware_distribution": 0.0
+        },
+        "top_shap": [
+          {
+            "feature_name": "is_https",
+            "feature_value": 1,
+            "contribution": 0.1303,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+          },
+          {
+            "feature_name": "num_dots",
+            "feature_value": 1,
+            "contribution": -0.1103,
+            "direction": "negative",
+            "impact": "reduces_legitimate_confidence",
+            "explanation": "Dot count (1) in URL reduces legitimate confidence (without indicating a confirmed threat)."
+          },
+          {
+            "feature_name": "num_subdomains",
+            "feature_value": 0,
+            "contribution": -0.1017,
+            "direction": "negative",
+            "impact": "reduces_legitimate_confidence",
+            "explanation": "Standard subdomain hierarchy (0 subdomains), reduces legitimate confidence (without indicating a confirmed threat)."
+          },
+          {
+            "feature_name": "num_digits",
+            "feature_value": 0,
+            "contribution": 0.0939,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+          },
+          {
+            "feature_name": "hostname_length",
+            "feature_value": 9,
+            "contribution": 0.0721,
+            "direction": "positive",
+            "impact": "supports_legitimate",
+            "explanation": "Hostname length (9 characters) supports legitimate classification."
+          }
+        ]
+      },
+      "v1_multimodal_stored": {
+        "threat_category": "unverified_candidate",
+        "routing": "multimodal_full",
+        "risk_score": 0.03,
+        "visual_probs": {
+          "unverified_candidate": 0.93,
+          "phishing": 0.07
+        },
+        "multimodal_probs": {
+          "unverified_candidate": 0.97,
+          "phishing": 0.03
+        }
+      },
+      "v3_multimodal_stored": {
+        "threat_category": "unverified_candidate",
+        "routing": "multimodal_full",
+        "risk_score": 0.2815,
+        "visual_probs": {
+          "unverified_candidate": 0.67,
+          "phishing": 0.33
+        },
+        "multimodal_probs": {
+          "unverified_candidate": 0.7185,
+          "phishing": 0.2815
+        }
+      }
+    }
+  ],
+  "latency_comparison": [
+    {
+      "model": "URL (20 feats)",
+      "version": "v1_legacy",
+      "first_call_ms": 31.141,
+      "mean_ms": 36.949,
+      "median_ms": 33.236,
+      "p95_ms": 60.023,
+      "max_ms": 108.999
+    },
+    {
+      "model": "URL (20 feats)",
+      "version": "v3_candidate",
+      "first_call_ms": 7.9,
+      "mean_ms": 6.304,
+      "median_ms": 6.015,
+      "p95_ms": 8.903,
+      "max_ms": 10.135
+    },
+    {
+      "model": "Visual (30 feats)",
+      "version": "v1_legacy",
+      "first_call_ms": 34.947,
+      "mean_ms": 34.724,
+      "median_ms": 33.504,
+      "p95_ms": 46.435,
+      "max_ms": 48.284
+    },
+    {
+      "model": "Visual (30 feats)",
+      "version": "v3_candidate",
+      "first_call_ms": 8.452,
+      "mean_ms": 5.86,
+      "median_ms": 5.798,
+      "p95_ms": 6.741,
+      "max_ms": 7.693
+    },
+    {
+      "model": "Multimodal (51 feats)",
+      "version": "v1_legacy",
+      "first_call_ms": 31.451,
+      "mean_ms": 37.813,
+      "median_ms": 33.208,
+      "p95_ms": 55.34,
+      "max_ms": 77.403
+    },
+    {
+      "model": "Multimodal (51 feats)",
+      "version": "v3_candidate",
+      "first_call_ms": 9.193,
+      "mean_ms": 10.916,
+      "median_ms": 10.217,
+      "p95_ms": 15.787,
+      "max_ms": 16.907
+    }
+  ],
+  "top_shap_features": {
+    "url_v3": [
+      {
+        "feature": "num_digits",
+        "total_mean_abs_shap": 0.28496,
+        "mean_abs_legitimate": 0.13577,
+        "mean_abs_phishing": 0.07141,
+        "mean_abs_malware_distribution": 0.07777
+      },
+      {
+        "feature": "is_https",
+        "total_mean_abs_shap": 0.2574,
+        "mean_abs_legitimate": 0.12843,
+        "mean_abs_phishing": 0.07808,
+        "mean_abs_malware_distribution": 0.05088
+      },
+      {
+        "feature": "has_ip_address",
+        "total_mean_abs_shap": 0.25067,
+        "mean_abs_legitimate": 0.03917,
+        "mean_abs_phishing": 0.08617,
+        "mean_abs_malware_distribution": 0.12533
+      },
+      {
+        "feature": "hostname_length",
+        "total_mean_abs_shap": 0.14111,
+        "mean_abs_legitimate": 0.04724,
+        "mean_abs_phishing": 0.06735,
+        "mean_abs_malware_distribution": 0.02652
+      },
+      {
+        "feature": "path_length",
+        "total_mean_abs_shap": 0.10966,
+        "mean_abs_legitimate": 0.01842,
+        "mean_abs_phishing": 0.04386,
+        "mean_abs_malware_distribution": 0.04738
+      },
+      {
+        "feature": "num_subdomains",
+        "total_mean_abs_shap": 0.10161,
+        "mean_abs_legitimate": 0.03901,
+        "mean_abs_phishing": 0.02966,
+        "mean_abs_malware_distribution": 0.03294
+      },
+      {
+        "feature": "num_slashes",
+        "total_mean_abs_shap": 0.09324,
+        "mean_abs_legitimate": 0.02138,
+        "mean_abs_phishing": 0.03118,
+        "mean_abs_malware_distribution": 0.04069
+      },
+      {
+        "feature": "url_entropy",
+        "total_mean_abs_shap": 0.08776,
+        "mean_abs_legitimate": 0.04128,
+        "mean_abs_phishing": 0.0364,
+        "mean_abs_malware_distribution": 0.01008
+      },
+      {
+        "feature": "url_length",
+        "total_mean_abs_shap": 0.08588,
+        "mean_abs_legitimate": 0.02785,
+        "mean_abs_phishing": 0.0354,
+        "mean_abs_malware_distribution": 0.02263
+      },
+      {
+        "feature": "num_dots",
+        "total_mean_abs_shap": 0.08247,
+        "mean_abs_legitimate": 0.02239,
+        "mean_abs_phishing": 0.03825,
+        "mean_abs_malware_distribution": 0.02184
+      },
+      {
+        "feature": "num_hyphens",
+        "total_mean_abs_shap": 0.07304,
+        "mean_abs_legitimate": 0.025,
+        "mean_abs_phishing": 0.03485,
+        "mean_abs_malware_distribution": 0.01319
+      },
+      {
+        "feature": "has_suspicious_keyword",
+        "total_mean_abs_shap": 0.01214,
+        "mean_abs_legitimate": 0.00409,
+        "mean_abs_phishing": 0.00605,
+        "mean_abs_malware_distribution": 0.00199
+      },
+      {
+        "feature": "query_length",
+        "total_mean_abs_shap": 0.01153,
+        "mean_abs_legitimate": 0.00509,
+        "mean_abs_phishing": 0.00254,
+        "mean_abs_malware_distribution": 0.0039
+      },
+      {
+        "feature": "has_suspicious_tld",
+        "total_mean_abs_shap": 0.01104,
+        "mean_abs_legitimate": 0.00535,
+        "mean_abs_phishing": 0.00521,
+        "mean_abs_malware_distribution": 0.00048
+      },
+      {
+        "feature": "num_equals",
+        "total_mean_abs_shap": 0.01011,
+        "mean_abs_legitimate": 0.00487,
+        "mean_abs_phishing": 0.00256,
+        "mean_abs_malware_distribution": 0.00268
+      }
+    ],
+    "visual_v3": [
+      {
+        "feature": "edge_density",
+        "total_mean_abs_shap": 0.07918,
+        "mean_abs_phishing": 0.07918
+      },
+      {
+        "feature": "image_entropy",
+        "total_mean_abs_shap": 0.06545,
+        "mean_abs_phishing": 0.06545
+      },
+      {
+        "feature": "dominant_color_3_proportion",
+        "total_mean_abs_shap": 0.0425,
+        "mean_abs_phishing": 0.0425
+      },
+      {
+        "feature": "dominant_color_g",
+        "total_mean_abs_shap": 0.01674,
+        "mean_abs_phishing": 0.01674
+      },
+      {
+        "feature": "dominant_color_2_b",
+        "total_mean_abs_shap": 0.01428,
+        "mean_abs_phishing": 0.01428
+      },
+      {
+        "feature": "dominant_color_1_r",
+        "total_mean_abs_shap": 0.014,
+        "mean_abs_phishing": 0.014
+      },
+      {
+        "feature": "dominant_color_2_r",
+        "total_mean_abs_shap": 0.01364,
+        "mean_abs_phishing": 0.01364
+      },
+      {
+        "feature": "dominant_color_1_g",
+        "total_mean_abs_shap": 0.01344,
+        "mean_abs_phishing": 0.01344
+      },
+      {
+        "feature": "dominant_color_2_proportion",
+        "total_mean_abs_shap": 0.01316,
+        "mean_abs_phishing": 0.01316
+      },
+      {
+        "feature": "dominant_color_1_proportion",
+        "total_mean_abs_shap": 0.01304,
+        "mean_abs_phishing": 0.01304
+      },
+      {
+        "feature": "std_green",
+        "total_mean_abs_shap": 0.01226,
+        "mean_abs_phishing": 0.01226
+      },
+      {
+        "feature": "dominant_color_1_b",
+        "total_mean_abs_shap": 0.01223,
+        "mean_abs_phishing": 0.01223
+      },
+      {
+        "feature": "std_blue",
+        "total_mean_abs_shap": 0.0122,
+        "mean_abs_phishing": 0.0122
+      },
+      {
+        "feature": "dominant_color_b",
+        "total_mean_abs_shap": 0.01212,
+        "mean_abs_phishing": 0.01212
+      },
+      {
+        "feature": "std_brightness",
+        "total_mean_abs_shap": 0.01205,
+        "mean_abs_phishing": 0.01205
+      }
+    ],
+    "multimodal_v3": [
+      {
+        "feature": "edge_density",
+        "total_mean_abs_shap": 0.07959,
+        "mean_abs_phishing": 0.07959
+      },
+      {
+        "feature": "num_digits",
+        "total_mean_abs_shap": 0.07318,
+        "mean_abs_phishing": 0.07318
+      },
+      {
+        "feature": "image_entropy",
+        "total_mean_abs_shap": 0.04594,
+        "mean_abs_phishing": 0.04594
+      },
+      {
+        "feature": "dominant_color_3_proportion",
+        "total_mean_abs_shap": 0.03456,
+        "mean_abs_phishing": 0.03456
+      },
+      {
+        "feature": "url_entropy",
+        "total_mean_abs_shap": 0.02456,
+        "mean_abs_phishing": 0.02456
+      },
+      {
+        "feature": "path_length",
+        "total_mean_abs_shap": 0.01611,
+        "mean_abs_phishing": 0.01611
+      },
+      {
+        "feature": "std_brightness",
+        "total_mean_abs_shap": 0.01199,
+        "mean_abs_phishing": 0.01199
+      },
+      {
+        "feature": "dominant_color_2_b",
+        "total_mean_abs_shap": 0.01106,
+        "mean_abs_phishing": 0.01106
+      },
+      {
+        "feature": "dominant_color_b",
+        "total_mean_abs_shap": 0.01071,
+        "mean_abs_phishing": 0.01071
+      },
+      {
+        "feature": "dominant_color_1_g",
+        "total_mean_abs_shap": 0.01023,
+        "mean_abs_phishing": 0.01023
+      },
+      {
+        "feature": "dominant_color_1_b",
+        "total_mean_abs_shap": 0.01015,
+        "mean_abs_phishing": 0.01015
+      },
+      {
+        "feature": "std_blue",
+        "total_mean_abs_shap": 0.01002,
+        "mean_abs_phishing": 0.01002
+      },
+      {
+        "feature": "color_variance",
+        "total_mean_abs_shap": 0.00976,
+        "mean_abs_phishing": 0.00976
+      },
+      {
+        "feature": "dominant_color_g",
+        "total_mean_abs_shap": 0.0095,
+        "mean_abs_phishing": 0.0095
+      },
+      {
+        "feature": "dominant_color_1_proportion",
+        "total_mean_abs_shap": 0.00864,
+        "mean_abs_phishing": 0.00864
+      }
+    ]
+  }
+}

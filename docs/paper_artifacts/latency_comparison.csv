@@ -1,0 +1,7 @@
+model,version,first_call_ms,mean_ms,median_ms,p95_ms,max_ms
+URL (20 feats),v1_legacy,31.141,36.949,33.236,60.023,108.999
+URL (20 feats),v3_candidate,7.9,6.304,6.015,8.903,10.135
+Visual (30 feats),v1_legacy,34.947,34.724,33.504,46.435,48.284
+Visual (30 feats),v3_candidate,8.452,5.86,5.798,6.741,7.693
+Multimodal (51 feats),v1_legacy,31.451,37.813,33.208,55.34,77.403
+Multimodal (51 feats),v3_candidate,9.193,10.916,10.217,15.787,16.907

@@ -1,0 +1,501 @@
+{
+  "holdout_url_v3": [
+    {
+      "url": "https://www.google.com/",
+      "predicted": "legitimate",
+      "probabilities": {
+        "legitimate": 0.947,
+        "phishing": 0.053,
+        "malware_distribution": 0.0
+      },
+      "top_shap": [
+        {
+          "feature_name": "is_https",
+          "feature_value": 1,
+          "contribution": 0.1738,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+        },
+        {
+          "feature_name": "num_digits",
+          "feature_value": 0,
+          "contribution": 0.1394,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+        },
+        {
+          "feature_name": "hostname_length",
+          "feature_value": 14,
+          "contribution": 0.0727,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Hostname length (14 characters) supports legitimate classification."
+        },
+        {
+          "feature_name": "has_ip_address",
+          "feature_value": 0,
+          "contribution": 0.0473,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Standard registered domain name used instead of raw IP, supports legitimate classification."
+        },
+        {
+          "feature_name": "url_entropy",
+          "feature_value": 3.6635,
+          "contribution": 0.0468,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "URL Shannon entropy (3.66) supports legitimate classification."
+        }
+      ]
+    },
+    {
+      "url": "https://claude.ai/",
+      "predicted": "legitimate",
+      "probabilities": {
+        "legitimate": 0.8744,
+        "phishing": 0.1256,
+        "malware_distribution": 0.0
+      },
+      "top_shap": [
+        {
+          "feature_name": "is_https",
+          "feature_value": 1,
+          "contribution": 0.1463,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+        },
+        {
+          "feature_name": "num_digits",
+          "feature_value": 0,
+          "contribution": 0.1285,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+        },
+        {
+          "feature_name": "hostname_length",
+          "feature_value": 9,
+          "contribution": 0.1171,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Hostname length (9 characters) supports legitimate classification."
+        },
+        {
+          "feature_name": "url_length",
+          "feature_value": 17,
+          "contribution": 0.095,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Total URL length (17 characters) supports legitimate classification."
+        },
+        {
+          "feature_name": "url_entropy",
+          "feature_value": 3.7345,
+          "contribution": 0.0779,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "URL Shannon entropy (3.73) supports legitimate classification."
+        }
+      ]
+    },
+    {
+      "url": "https://github.com/",
+      "predicted": "legitimate",
+      "probabilities": {
+        "legitimate": 1.0,
+        "phishing": 0.0,
+        "malware_distribution": 0.0
+      },
+      "top_shap": [
+        {
+          "feature_name": "is_https",
+          "feature_value": 1,
+          "contribution": 0.1502,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+        },
+        {
+          "feature_name": "hostname_length",
+          "feature_value": 10,
+          "contribution": 0.1305,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Hostname length (10 characters) supports legitimate classification."
+        },
+        {
+          "feature_name": "num_digits",
+          "feature_value": 0,
+          "contribution": 0.1241,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+        },
+        {
+          "feature_name": "url_entropy",
+          "feature_value": 3.6835,
+          "contribution": 0.1232,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "URL Shannon entropy (3.68) supports legitimate classification."
+        },
+        {
+          "feature_name": "url_length",
+          "feature_value": 18,
+          "contribution": 0.0995,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Total URL length (18 characters) supports legitimate classification."
+        }
+      ]
+    },
+    {
+      "url": "https://www.wikipedia.org/",
+      "predicted": "legitimate",
+      "probabilities": {
+        "legitimate": 0.8568,
+        "phishing": 0.1432,
+        "malware_distribution": 0.0
+      },
+      "top_shap": [
+        {
+          "feature_name": "is_https",
+          "feature_value": 1,
+          "contribution": 0.1629,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+        },
+        {
+          "feature_name": "num_digits",
+          "feature_value": 0,
+          "contribution": 0.1535,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+        },
+        {
+          "feature_name": "url_entropy",
+          "feature_value": 3.8137,
+          "contribution": 0.0607,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "URL Shannon entropy (3.81) supports legitimate classification."
+        },
+        {
+          "feature_name": "has_ip_address",
+          "feature_value": 0,
+          "contribution": 0.0396,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Standard registered domain name used instead of raw IP, supports legitimate classification."
+        },
+        {
+          "feature_name": "num_hyphens",
+          "feature_value": 0,
+          "contribution": 0.0322,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "No hyphens present supports legitimate classification."
+        }
+      ]
+    },
+    {
+      "url": "https://www.microsoft.com/",
+      "predicted": "legitimate",
+      "probabilities": {
+        "legitimate": 0.895,
+        "phishing": 0.105,
+        "malware_distribution": 0.0
+      },
+      "top_shap": [
+        {
+          "feature_name": "is_https",
+          "feature_value": 1,
+          "contribution": 0.1659,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+        },
+        {
+          "feature_name": "num_digits",
+          "feature_value": 0,
+          "contribution": 0.1465,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+        },
+        {
+          "feature_name": "url_entropy",
+          "feature_value": 3.6733,
+          "contribution": 0.074,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "URL Shannon entropy (3.67) supports legitimate classification."
+        },
+        {
+          "feature_name": "has_ip_address",
+          "feature_value": 0,
+          "contribution": 0.04,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Standard registered domain name used instead of raw IP, supports legitimate classification."
+        },
+        {
+          "feature_name": "url_length",
+          "feature_value": 25,
+          "contribution": 0.0324,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Total URL length (25 characters) supports legitimate classification."
+        }
+      ]
+    },
+    {
+      "url": "https://tbcpl.lol/",
+      "predicted": "legitimate",
+      "probabilities": {
+        "legitimate": 0.5186,
+        "phishing": 0.4814,
+        "malware_distribution": 0.0
+      },
+      "top_shap": [
+        {
+          "feature_name": "is_https",
+          "feature_value": 1,
+          "contribution": 0.1303,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "HTTPS protocol is enabled, supports legitimate classification."
+        },
+        {
+          "feature_name": "num_dots",
+          "feature_value": 1,
+          "contribution": -0.1103,
+          "direction": "negative",
+          "impact": "reduces_legitimate_confidence",
+          "explanation": "Dot count (1) in URL reduces legitimate confidence (without indicating a confirmed threat)."
+        },
+        {
+          "feature_name": "num_subdomains",
+          "feature_value": 0,
+          "contribution": -0.1017,
+          "direction": "negative",
+          "impact": "reduces_legitimate_confidence",
+          "explanation": "Standard subdomain hierarchy (0 subdomains), reduces legitimate confidence (without indicating a confirmed threat)."
+        },
+        {
+          "feature_name": "num_digits",
+          "feature_value": 0,
+          "contribution": 0.0939,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Digit count in URL (0 digits) supports legitimate classification."
+        },
+        {
+          "feature_name": "hostname_length",
+          "feature_value": 9,
+          "contribution": 0.0721,
+          "direction": "positive",
+          "impact": "supports_legitimate",
+          "explanation": "Hostname length (9 characters) supports legitimate classification."
+        }
+      ]
+    }
+  ],
+  "test_url_v3": [
+    {
+      "url": "https://www.1090kaay.com",
+      "true_label": "legitimate",
+      "predicted": "phishing",
+      "probabilities": {
+        "legitimate": 0.2823,
+        "phishing": 0.7177,
+        "malware_distribution": 0.0
+      },
+      "top_shap": []
+    },
+    {
+      "url": "http://www.024fpv.com",
+      "true_label": "phishing",
+      "predicted": "phishing",
+      "probabilities": {
+        "legitimate": 0.0,
+        "phishing": 1.0,
+        "malware_distribution": 0.0
+      },
+      "top_shap": []
+    },
+    {
+      "url": "http://1.12.231.30:8080/02.08.2022.exe",
+      "true_label": "malware_distribution",
+      "predicted": "malware_distribution",
+      "probabilities": {
+        "legitimate": 0.0,
+        "phishing": 0.0,
+        "malware_distribution": 1.0
+      },
+      "top_shap": []
+    }
+  ],
+  "test_visual_v3": [
+    {
+      "url": "https://www.abs.gov.au",
+      "true_label": "legitimate",
+      "predicted": "legitimate",
+      "p_phishing": 0.13,
+      "top_shap": [
+        {
+          "feature": "image_entropy",
+          "value": 5.1431,
+          "shap_contribution": 0.08801
+        },
+        {
+          "feature": "edge_density",
+          "value": 0.0449,
+          "shap_contribution": 0.07506
+        },
+        {
+          "feature": "dominant_color_3_proportion",
+          "value": 0.1578,
+          "shap_contribution": 0.05321
+        },
+        {
+          "feature": "dominant_color_1_proportion",
+          "value": 0.5156,
+          "shap_contribution": 0.02437
+        },
+        {
+          "feature": "dominant_color_proportion",
+          "value": 0.5156,
+          "shap_contribution": 0.01595
+        },
+        {
+          "feature": "std_blue",
+          "value": 82.61,
+          "shap_contribution": 0.01383
+        }
+      ]
+    },
+    {
+      "url": "https://acessarliberarpontos.digital/2xd.php?2dasw=2x5&amp;true=ok",
+      "true_label": "phishing",
+      "predicted": "phishing",
+      "p_phishing": 0.91,
+      "top_shap": [
+        {
+          "feature": "edge_density",
+          "value": 0.0141,
+          "shap_contribution": 0.0765
+        },
+        {
+          "feature": "dominant_color_g",
+          "value": 254.67,
+          "shap_contribution": 0.05801
+        },
+        {
+          "feature": "dominant_color_3_proportion",
+          "value": 0.0078,
+          "shap_contribution": 0.05283
+        },
+        {
+          "feature": "image_entropy",
+          "value": 1.6277,
+          "shap_contribution": 0.04999
+        },
+        {
+          "feature": "dominant_color_1_r",
+          "value": 254.67,
+          "shap_contribution": 0.04261
+        },
+        {
+          "feature": "dominant_color_r",
+          "value": 254.67,
+          "shap_contribution": 0.03488
+        }
+      ]
+    }
+  ],
+  "test_multimodal_v3": [
+    {
+      "url": "https://www.abs.gov.au",
+      "true_label": "legitimate",
+      "predicted": "legitimate",
+      "p_phishing": 0.0569,
+      "top_shap": [
+        {
+          "feature": "edge_density",
+          "value": 0.0449,
+          "shap_contribution": 0.07952
+        },
+        {
+          "feature": "image_entropy",
+          "value": 5.1431,
+          "shap_contribution": 0.05509
+        },
+        {
+          "feature": "num_digits",
+          "value": 0.0,
+          "shap_contribution": 0.05402
+        },
+        {
+          "feature": "url_entropy",
+          "value": 3.6635,
+          "shap_contribution": 0.04286
+        },
+        {
+          "feature": "dominant_color_3_proportion",
+          "value": 0.1578,
+          "shap_contribution": 0.0405
+        },
+        {
+          "feature": "path_length",
+          "value": 0.0,
+          "shap_contribution": 0.02343
+        }
+      ]
+    },
+    {
+      "url": "https://acessarliberarpontos.digital/2xd.php?2dasw=2x5&amp;true=ok",
+      "true_label": "phishing",
+      "predicted": "phishing",
+      "p_phishing": 0.9074,
+      "top_shap": [
+        {
+          "feature": "edge_density",
+          "value": 0.0141,
+          "shap_contribution": 0.07646
+        },
+        {
+          "feature": "num_digits",
+          "value": 4.0,
+          "shap_contribution": 0.07359
+        },
+        {
+          "feature": "dominant_color_1_g",
+          "value": 254.67,
+          "shap_contribution": 0.03872
+        },
+        {
+          "feature": "image_entropy",
+          "value": 1.6277,
+          "shap_contribution": 0.03843
+        },
+        {
+          "feature": "dominant_color_3_proportion",
+          "value": 0.0078,
+          "shap_contribution": 0.03428
+        },
+        {
+          "feature": "url_entropy",
+          "value": 4.5767,
+          "shap_contribution": 0.03054
+        }
+      ]
+    }
+  ]
+}

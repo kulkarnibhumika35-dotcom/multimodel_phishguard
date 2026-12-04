@@ -35,6 +35,7 @@ from typing import Any
 from urllib.parse import urljoin, urlparse
 
 import requests
+from requests.adapters import HTTPAdapter
 from bs4 import BeautifulSoup
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -68,6 +69,29 @@ _SKIP_EXTENSIONS = (
     ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".pdf",
     ".zip", ".tar", ".gz", ".mp4", ".mp3", ".css", ".js", ".xml", ".json",
 )
+
+_QUESTIONABLE_MIRROR_DOMAINS: frozenset[str] = frozenset({
+    "archive.is",
+    "archive.ph",
+    "archive.today",
+    "archive.md",
+    "archive.vn",
+    "archive.fo",
+    "archive.li",
+})
+
+_THREAD_LOCAL = threading.local()
+
+
+def _get_http_session() -> requests.Session:
+    sess = getattr(_THREAD_LOCAL, "session", None)
+    if sess is None:
+        sess = requests.Session()
+        adapter = HTTPAdapter(pool_connections=64, pool_maxsize=64)
+        sess.mount("http://", adapter)
+        sess.mount("https://", adapter)
+        _THREAD_LOCAL.session = sess
+    return sess
 
 
 class DomainRateLimiter:
@@ -124,7 +148,7 @@ def extract_internal_diverse_links(
     base_url: str,
     html_text: str,
     reg_domain: str,
-    max_links: int = 3,
+    max_links: int = 4,
 ) -> list[tuple[str, str]]:
     """Extract genuine same-domain internal links prioritizing structural diversity."""
     soup = BeautifulSoup(html_text or "", "lxml")
@@ -269,7 +293,7 @@ def verify_and_discover_domain(
         resp = None
         last_exc = None
         try:
-            resp = requests.get(
+            resp = _get_http_session().get(
                 target_url,
                 headers={"User-Agent": _USER_AGENT, "Accept": "text/html,application/xhtml+xml"},
                 timeout=(3.5, 4.5),
@@ -341,6 +365,18 @@ def verify_and_discover_domain(
             rec["rejection_reason"] = f"Content quarantine: {content_info['matched_rejection_category']}"
             return rec, None
 
+        # Task 2 uncertainty gate: keep thin static shells or bot-risk mirrors outside confirmed corpus
+        vchars = int(content_info.get("visible_text_chars") or 0)
+        has_pw = bool(content_info.get("has_password_input", False))
+        if final_dom in _QUESTIONABLE_MIRROR_DOMAINS:
+            rec["verification_status"] = "uncertain_manual_review"
+            rec["rejection_reason"] = "Uncertain mirror/bot-gate risk domain"
+            return rec, None
+        if vchars < 300 and not has_pw:
+            rec["verification_status"] = "uncertain_manual_review"
+            rec["rejection_reason"] = f"Uncertain thin static HTML ({vchars} chars, no password form)"
+            return rec, None
+
         # Assign refined stratum from final resolved URL
         rec["stratum"] = _classify_url_stratum(final_norm, fallback_stratum=stratum_hint)
         rec["verification_status"] = "verified_benign"
@@ -389,8 +425,8 @@ def verify_and_discover_domain(
 
 def build_candidate_seed_list(
     tranco_csv: str = DEFAULT_TRANCO_CSV,
-    max_domains: int = 8000,
-    stride: int = 12,
+    max_domains: int = 20000,
+    stride: int = 10,
 ) -> tuple[list[dict[str, str]], set[str]]:
     """Build deterministic domain-diverse candidate list from Tranco + curated diverse seeds."""
     seeds: list[dict[str, str]] = []
@@ -402,9 +438,10 @@ def build_candidate_seed_list(
         dom = extract_registered_domain_psl(s["url"])
         if dom and dom not in REGRESSION_HOLDOUT_DOMAINS:
             seeds.append({**s, "dataset_provenance": "curated_diverse_seed"})
-            seen_doms.add(extract_registered_domain_psl(s["url"]))
+            seen_doms.add(dom)
 
-    # 2. Sample deterministic stratified slice across Tranco top 150k (top ranks + mid-tail)
+    # 2. Sample deterministic stratified slice across Tranco top 400k prioritizing multi-part PSLs too
+    multipart_rows: list[str] = []
     all_tranco_rows: list[str] = []
     if os.path.isfile(tranco_csv):
         with open(tranco_csv, "r", encoding="utf-8", errors="replace") as f:
@@ -412,17 +449,32 @@ def build_candidate_seed_list(
             for idx, row in enumerate(reader):
                 if len(row) < 2:
                     continue
-                if idx >= 120000:
+                if idx >= 400000:
                     break
                 dom = row[1].strip().lower()
-                if idx < 1500 or idx % stride == 0:
-                    reg = extract_registered_domain_psl(dom)
-                    if not reg or reg in REGRESSION_HOLDOUT_DOMAINS or reg in KNOWN_CONFLICTING_DOMAINS:
-                        continue
+                reg = extract_registered_domain_psl(dom)
+                if not reg or reg in REGRESSION_HOLDOUT_DOMAINS or reg in KNOWN_CONFLICTING_DOMAINS:
+                    continue
+                if reg.count(".") >= 2 and idx % 4 == 0:
+                    tranco_domains.add(reg)
+                    multipart_rows.append(dom)
+                elif idx < 4000 or idx % stride == 0:
                     tranco_domains.add(reg)
                     all_tranco_rows.append(dom)
 
-    for dom in all_tranco_rows:
+    # Interleave multi-part PSL domains (~20%) with stratified Tranco bare-apex candidates
+    combined_candidates: list[str] = []
+    mi, ti = 0, 0
+    while mi < len(multipart_rows) or ti < len(all_tranco_rows):
+        if mi < len(multipart_rows):
+            combined_candidates.append(multipart_rows[mi])
+            mi += 1
+        for _ in range(4):
+            if ti < len(all_tranco_rows):
+                combined_candidates.append(all_tranco_rows[ti])
+                ti += 1
+
+    for dom in combined_candidates:
         if len(seeds) >= max_domains:
             break
         reg = extract_registered_domain_psl(dom)
@@ -431,7 +483,7 @@ def build_candidate_seed_list(
         seen_doms.add(reg)
         seeds.append({
             "url": f"https://{dom}/",
-            "stratum": "tranco_bare_candidate",
+            "stratum": "multipart_public_suffix" if reg.count(".") >= 2 else "tranco_bare_candidate",
             "dataset_provenance": "tranco_cc_by_4_0_live_verified",
         })
 
@@ -441,9 +493,9 @@ def build_candidate_seed_list(
 def run_resumable_benign_url_acquisition(
     output_dir: str = DEFAULT_V3_DIR,
     target_verified_urls: int = 15000,
-    max_candidate_domains: int = 8000,
-    max_workers: int = 16,
-    max_subpages_per_domain: int = 3,
+    max_candidate_domains: int = 20000,
+    max_workers: int = 24,
+    max_subpages_per_domain: int = 4,
     resume: bool = True,
 ) -> dict[str, Any]:
     """Acquire and verify structurally diverse benign URLs with resumable checkpoints."""
@@ -598,8 +650,8 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
     parser = argparse.ArgumentParser(description="Acquire Phase 2B verified diverse benign URLs.")
     parser.add_argument("--target", type=int, default=15000)
-    parser.add_argument("--max-domains", type=int, default=8000)
-    parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--max-domains", type=int, default=20000)
+    parser.add_argument("--workers", type=int, default=24)
     parser.add_argument("--no-resume", action="store_true")
     args = parser.parse_args()
     summary = run_resumable_benign_url_acquisition(

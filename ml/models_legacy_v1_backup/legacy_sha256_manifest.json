@@ -1,0 +1,18 @@
+{
+  "models": {
+    "url_model.joblib": "393fc42f42ce4c5050effd2f91de205e92e92e38a35a27ae3d1e1a9dcfee706f",
+    "visual_model.joblib": "2993b64b079944af7ae967bbe3aeaaa3d4838662780954f70812477ce0be7885",
+    "multimodal_model.joblib": "a59c0092c21122cb26c0bf4b0f5a72b0613de28493373d4c299bbd6f17ea1ca3",
+    "class_mapping.json": "73751a60faed47bbf2b0be3eda2386e09a00cf977c905cc0a43ec10fadc3c714",
+    "visual_class_mapping.json": "b432269c8b696590ac0b26611062469b6acba9527786704b9fb04f9da856e018",
+    "multimodal_class_mapping.json": "b432269c8b696590ac0b26611062469b6acba9527786704b9fb04f9da856e018",
+    "feature_names.json": "6aba468f393ce9cb932540ba529c9ca3692ced9394e3cf72aa974b26fa106b72",
+    "visual_feature_names.json": "4f55f80fd42d4c69932cdfe0db2a1652964dfb5a11556dc24eced11172d94974",
+    "multimodal_feature_names.json": "453ae458b1d4c2d67945cc498bfdc7886875f6e9afcc7a6ce0a9ccf1c8073f2e"
+  },
+  "evaluation": {
+    "url_model_eval.json": "e0a41e2825fdfeac257f0493b6d04cf0400ab26239c9e17c00431e8768e4e45d",
+    "visual_model_eval.json": "7b459ad05acb4383e16993a887db3867b730eb90c9edd2d9ef5d708590b8e764",
+    "multimodal_model_eval.json": "ca520156db5c11ee077b1378df63c7aaed4e9f19fb24ac7342225a4bed5b402e"
+  }
+}
