@@ -57,7 +57,11 @@ from ml.features.feature_fusion import (
     FUSED_FEATURE_NAMES,
     VISUAL_AVAILABILITY_FEATURE,
 )
-from ml.features.url_features import FEATURE_NAMES as URL_FEATURE_NAMES
+from ml.features.url_features import (
+    CURRENT_URL_FEATURE_VERSION,
+    FEATURE_NAMES as URL_FEATURE_NAMES,
+    normalize_feature_version,
+)
 from ml.features.visual_features import VISUAL_FEATURE_NAMES
 
 logger = logging.getLogger("phishguard.train_multimodal_model")
@@ -480,6 +484,7 @@ def train_multimodal_classifier(
     eval_path: str | os.PathLike = DEFAULT_EVAL_PATH,
     docs_eval_path: str | os.PathLike = DEFAULT_DOCS_EVAL_PATH,
     random_state: int = 42,
+    feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> tuple[RandomForestClassifier, dict[str, Any]]:
     """Train, tune, evaluate, and save the separate multimodal classifier.
 
@@ -594,6 +599,7 @@ def train_multimodal_classifier(
             "model_type": "RandomForestClassifier",
             "feature_domain": "multimodal_url_and_screenshot",
             "features_count": len(FUSED_FEATURE_NAMES),
+            "feature_version": normalize_feature_version(feature_version),
             "random_state": random_state,
             "best_hyperparameters": best_params,
             "limitation_notice": DATASET_LIMITATION_NOTICE,

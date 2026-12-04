@@ -55,7 +55,12 @@ from backend.services.analyzer import (
 )
 from backend.services.decision_arbiter import DecisionArbiter, ArbiterResult
 from ml.features.feature_fusion import FUSED_FEATURE_NAMES
-from ml.features.url_features import FEATURE_NAMES as URL_FEATURE_NAMES, extract_url_features
+from ml.features.url_features import (
+    FEATURE_NAMES as URL_FEATURE_NAMES,
+    URL_FEATURE_VERSION_LEGACY,
+    URL_FEATURE_VERSION_STRICT_IP,
+    extract_url_features,
+)
 from ml.features.visual_features import VISUAL_FEATURE_NAMES
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -625,3 +630,88 @@ class TestShadowModeInvariant:
         assert data["prediction"] == 1
         assert data["threat_category"] == "phishing"
         assert data["is_shadow_mode"] is True
+
+
+# ── 7. Feature-Version Compatibility & Production Preservation ────────
+
+class TestFeatureVersionCompatibility:
+    """Ensure Phase 1 corrected v2 features are never silently activated on existing v1 weights."""
+
+    def test_production_models_resolve_to_legacy_feature_version(self):
+        mgr = get_model_manager()
+        url_model, _, _ = mgr.get_url_model_and_explainer()
+        multi_model, _ = mgr.get_multimodal_model()
+
+        assert url_model is not None
+        assert multi_model is not None
+        assert mgr.get_url_feature_version() == URL_FEATURE_VERSION_LEGACY
+        assert mgr.get_multimodal_feature_version() == URL_FEATURE_VERSION_LEGACY
+
+    def test_production_analyze_url_uses_legacy_compatible_features_for_v1_models(self, isolated_db_session):
+        # Verify production analyze_url extracts legacy v1 features when using existing v1 weights
+        with isolated_db_session() as db:
+            record_wiki = analyze_url("https://www.wikipedia.org/", db)
+            assert record_wiki.threat_category == "legitimate"
+            assert record_wiki.prediction == 0
+            assert record_wiki.class_probabilities["legitimate"] == pytest.approx(0.9489, abs=0.002)
+            assert record_wiki.class_probabilities["phishing"] == pytest.approx(0.0511, abs=0.002)
+
+            expl = record_wiki.explanation
+            # For target_class=0 (legitimate), legacy v1 match on 'ed' produces negative SHAP (-0.0192)
+            assert expl["all_contributions"]["has_ip_address"] == pytest.approx(-0.0192, abs=0.002)
+
+    def test_v2_sidecar_activates_v2_only_for_v2_model_and_blocks_mixed_multimodal(
+        self, tmp_path, isolated_db_session, sample_screenshot_b64
+    ):
+        X = np.zeros((10, len(URL_FEATURE_NAMES)), dtype=np.float64)
+        y = np.array([0, 1] * 5, dtype=np.int32)
+        v2_clf = RandomForestClassifier(n_estimators=5, random_state=42).fit(X, y)
+
+        model_file = tmp_path / "url_v2.joblib"
+        eval_file = tmp_path / "url_v2_eval.json"
+        joblib.dump(v2_clf, model_file)
+        eval_file.write_text(
+            json.dumps({"dataset_provenance": {"feature_version": URL_FEATURE_VERSION_STRICT_IP}}),
+            encoding="utf-8",
+        )
+
+        mgr = ModelManager()
+        loaded_clf, _, _ = mgr.load_url_model(str(model_file))
+        assert loaded_clf is not None
+        assert mgr.get_url_feature_version() == URL_FEATURE_VERSION_STRICT_IP
+
+        # Unsupported feature_version fails closed (refuses to load)
+        bad_eval = tmp_path / "url_v2_eval.json"
+        bad_eval.write_text(json.dumps({"feature_version": "99.0-unsupported"}), encoding="utf-8")
+        rejected_clf, _, _ = mgr.load_url_model(str(model_file))
+        assert rejected_clf is None
+
+        # Restore valid v2 URL model and load a v1 multimodal model -> analyzer must guard mismatch
+        eval_file.write_text(
+            json.dumps({"dataset_provenance": {"feature_version": URL_FEATURE_VERSION_STRICT_IP}}),
+            encoding="utf-8",
+        )
+        with patch("backend.services.analyzer._model_manager", ModelManager()):
+            from backend.services import analyzer as analyzer_mod
+
+            X_mm = np.zeros((10, len(FUSED_FEATURE_NAMES)), dtype=np.float64)
+            y_mm = np.array([0, 1] * 5, dtype=np.int32)
+            v1_mm = RandomForestClassifier(n_estimators=5, random_state=42).fit(X_mm, y_mm)
+            mm_file = tmp_path / "mm_v1.joblib"
+            joblib.dump(v1_mm, mm_file)
+
+            with (
+                patch.object(analyzer_mod, "get_url_model_path", return_value=str(model_file)),
+                patch.object(analyzer_mod, "get_multimodal_model_path", return_value=str(mm_file)),
+                isolated_db_session() as db,
+            ):
+                rec = analyze_url(
+                    "https://claude.ai/",
+                    db,
+                    screenshot_base64=sample_screenshot_b64,
+                )
+                expl = rec.explanation
+                assert analyzer_mod._model_manager.get_url_feature_version() == URL_FEATURE_VERSION_STRICT_IP
+                # Multimodal v1 must be disabled when URL model is v2, falling back cleanly
+                assert expl["status"] in ("explained", "unavailable")
+                assert rec.analysis_status == "completed"

@@ -1,0 +1,10 @@
+{
+  "source_url": "https://publicsuffix.org/list/public_suffix_list.dat",
+  "license": "MPL-2.0 (https://mozilla.org/MPL/2.0/)",
+  "fetched_at": "2026-12-04T11:11:05.970432+00:00",
+  "sha256": "009b981ceba12318ba10b6f71278577ef1f22d6401b5a76793559ad4cf707983",
+  "size_bytes": 348281,
+  "icann_rule_count": 6953,
+  "private_rule_count": 3584,
+  "total_rules": 10537
+}

@@ -44,7 +44,13 @@ from ml.explainability.explainer import (
     load_class_mapping,
 )
 from ml.features.feature_fusion import FUSED_FEATURE_NAMES
-from ml.features.url_features import FEATURE_NAMES, extract_url_features
+from ml.features.url_features import (
+    FEATURE_NAMES,
+    URL_FEATURE_VERSION_LEGACY,
+    assert_feature_version_compatibility,
+    extract_url_features,
+    resolve_model_feature_version,
+)
 from ml.features.visual_features import VISUAL_FEATURE_NAMES
 from ml.training.dataset_pipeline import canonical_normalize_url
 
@@ -63,6 +69,9 @@ DEFAULT_MULTIMODAL_FEATURE_NAMES_PATH = os.path.join(PROJECT_ROOT, "ml", "models
 DEFAULT_URL_CLASS_MAPPING_PATH = os.path.join(PROJECT_ROOT, "ml", "models", "class_mapping.json")
 DEFAULT_VISUAL_CLASS_MAPPING_PATH = os.path.join(PROJECT_ROOT, "ml", "models", "visual_class_mapping.json")
 DEFAULT_MULTIMODAL_CLASS_MAPPING_PATH = os.path.join(PROJECT_ROOT, "ml", "models", "multimodal_class_mapping.json")
+
+DEFAULT_URL_EVAL_PATH = os.path.join(PROJECT_ROOT, "ml", "evaluation", "url_model_eval.json")
+DEFAULT_MULTIMODAL_EVAL_PATH = os.path.join(PROJECT_ROOT, "ml", "evaluation", "multimodal_model_eval.json")
 
 
 def get_url_model_path() -> str:
@@ -95,6 +104,7 @@ class ModelManager:
         self._url_class_mapping: dict[int, str] = dict(CLASS_MAP)
         self._url_loaded_path: str | None = None
         self._url_loaded_mtime: float | None = None
+        self._url_feature_version: str = URL_FEATURE_VERSION_LEGACY
 
         # Visual Model State
         self._visual_model: Any | None = None
@@ -107,6 +117,43 @@ class ModelManager:
         self._multimodal_class_mapping: dict[int, str] = {0: "unverified_candidate", 1: "phishing"}
         self._multimodal_loaded_path: str | None = None
         self._multimodal_loaded_mtime: float | None = None
+        self._multimodal_feature_version: str = URL_FEATURE_VERSION_LEGACY
+
+    # ── Feature Version Helpers ─────────────────────────────────────
+
+    def _resolve_artifact_feature_version(
+        self,
+        model_path: str,
+        default_model_path: str,
+        default_eval_path: str,
+    ) -> str:
+        """Resolve feature version from sibling metadata or default eval provenance."""
+        model_dir = os.path.dirname(os.path.abspath(model_path))
+        stem = os.path.splitext(os.path.basename(model_path))[0]
+        sidecar_candidates = [
+            os.path.join(model_dir, f"{stem}_metadata.json"),
+            os.path.join(model_dir, f"{stem}_feature_version.json"),
+            os.path.join(model_dir, "feature_metadata.json"),
+        ]
+        meta_path = next((p for p in sidecar_candidates if os.path.isfile(p)), None)
+
+        eval_path: str | None = None
+        if os.path.abspath(model_path) == os.path.abspath(default_model_path):
+            eval_path = default_eval_path
+        else:
+            sibling_eval = os.path.join(model_dir, f"{stem}_eval.json")
+            if os.path.isfile(sibling_eval):
+                eval_path = sibling_eval
+
+        return resolve_model_feature_version(eval_path=eval_path, metadata_path=meta_path)
+
+    def get_url_feature_version(self) -> str:
+        """Return the resolved URL feature version required by the loaded URL model."""
+        return self._url_feature_version
+
+    def get_multimodal_feature_version(self) -> str:
+        """Return the resolved URL feature version required by the loaded multimodal model."""
+        return self._multimodal_feature_version
 
     # ── URL Model Accessors ──────────────────────────────────────────
 
@@ -122,6 +169,7 @@ class ModelManager:
                 self._url_model = None
                 self._url_explainer = None
                 self._url_class_mapping = dict(CLASS_MAP)
+                self._url_feature_version = URL_FEATURE_VERSION_LEGACY
                 self._url_loaded_path = current_path
                 self._url_loaded_mtime = None
             return None, None, self._url_class_mapping
@@ -206,16 +254,27 @@ class ModelManager:
                 logger.warning("Failed to initialize PhishGuardExplainer: %s", exc)
                 explainer = None
 
+            url_feature_version = self._resolve_artifact_feature_version(
+                path,
+                default_model_path=DEFAULT_URL_MODEL_PATH,
+                default_eval_path=DEFAULT_URL_EVAL_PATH,
+            )
+
             self._url_model = clf
             self._url_explainer = explainer
             self._url_class_mapping = class_mapping
+            self._url_feature_version = url_feature_version
             self._url_loaded_path = path
             try:
                 self._url_loaded_mtime = os.path.getmtime(path)
             except OSError:
                 self._url_loaded_mtime = None
 
-            logger.info("Successfully loaded PhishGuard URL model and explainer from %s", path)
+            logger.info(
+                "Successfully loaded PhishGuard URL model and explainer from %s (feature_version=%s)",
+                path,
+                self._url_feature_version,
+            )
             return self._url_model, self._url_explainer, self._url_class_mapping
 
         except Exception as exc:
@@ -378,15 +437,26 @@ class ModelManager:
                 except Exception:
                     pass
 
+            multi_feature_version = self._resolve_artifact_feature_version(
+                path,
+                default_model_path=DEFAULT_MULTIMODAL_MODEL_PATH,
+                default_eval_path=DEFAULT_MULTIMODAL_EVAL_PATH,
+            )
+
             self._multimodal_model = clf
             self._multimodal_class_mapping = cmap
+            self._multimodal_feature_version = multi_feature_version
             self._multimodal_loaded_path = path
             try:
                 self._multimodal_loaded_mtime = os.path.getmtime(path)
             except OSError:
                 self._multimodal_loaded_mtime = None
 
-            logger.info("Successfully loaded multimodal model from %s", path)
+            logger.info(
+                "Successfully loaded multimodal model from %s (feature_version=%s)",
+                path,
+                self._multimodal_feature_version,
+            )
             return self._multimodal_model, self._multimodal_class_mapping
 
         except Exception as exc:
@@ -453,13 +523,28 @@ def analyze_url(
     # 1. Canonical normalization
     norm_url = canonical_normalize_url(url) or url.strip()
 
-    # 2. Extract exactly the 20 canonical URL features
-    url_features = extract_url_features(norm_url)
-
-    # 3. Retrieve loaded models and explainers
+    # 2. Retrieve loaded models and explainers before feature extraction
+    #    so feature extraction uses the exact compatible feature version.
     url_clf, explainer, url_cmap = _model_manager.get_url_model_and_explainer(model_path)
     vis_clf, vis_cmap = _model_manager.get_visual_model()
     multi_clf, multi_cmap = _model_manager.get_multimodal_model()
+
+    # 3. Verify explicit feature-version compatibility and extract 20 URL features
+    url_feature_version = _model_manager.get_url_feature_version()
+    assert_feature_version_compatibility(url_feature_version, url_feature_version)
+
+    if multi_clf is not None:
+        multi_feature_version = _model_manager.get_multimodal_feature_version()
+        if multi_feature_version != url_feature_version:
+            logger.warning(
+                "Multimodal model feature_version='%s' does not match URL model feature_version='%s'; "
+                "disabling multimodal model to prevent feature mismatch.",
+                multi_feature_version,
+                url_feature_version,
+            )
+            multi_clf = None
+
+    url_features = extract_url_features(norm_url, feature_version=url_feature_version)
 
     # 4. Execute Hierarchical Decision Arbitration
     arb_result = _arbiter.arbitrate(

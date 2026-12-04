@@ -41,7 +41,12 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from ml.features.url_features import FEATURE_NAMES, extract_url_features
+from ml.features.url_features import (
+    CURRENT_URL_FEATURE_VERSION,
+    FEATURE_NAMES,
+    extract_url_features,
+    normalize_feature_version,
+)
 from ml.training.raw_sources import (
     DEFAULT_KAGGLE_PATH,
     DEFAULT_PHISHTANK_PATH,
@@ -236,12 +241,15 @@ def split_by_registered_domain(
 
     if stratify_by_category:
         category_to_domains: dict[str, list[tuple[str, int]]] = defaultdict(list)
-        for dom, recs in domain_to_records.items():
-            cats = [rec.get("threat_category", "unknown") for rec in recs]
-            majority_cat = max(set(cats), key=cats.count)
+        for dom in sorted(domain_to_records.keys()):
+            recs = domain_to_records[dom]
+            cat_counts_for_dom = Counter(rec.get("threat_category", "unknown") for rec in recs)
+            # Deterministic tie-breaking: highest count, then lexicographically smallest category name
+            majority_cat = sorted(cat_counts_for_dom.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
             category_to_domains[majority_cat].append((dom, len(recs)))
 
-        for cat, dom_list in category_to_domains.items():
+        for cat in sorted(category_to_domains.keys()):
+            dom_list = sorted(category_to_domains[cat], key=lambda item: item[0])
             rng.shuffle(dom_list)
             total_records_in_cat = sum(cnt for _, cnt in dom_list)
             target_test_count = max(1, int(total_records_in_cat * test_size)) if len(dom_list) > 1 else 0
@@ -252,7 +260,7 @@ def split_by_registered_domain(
                     test_domains.add(dom)
                     cur_test_count += cnt
     else:
-        domains = list(domain_to_records.keys())
+        domains = sorted(domain_to_records.keys())
         rng.shuffle(domains)
         total_records = len(records)
         target_test_count = int(total_records * test_size)
@@ -265,7 +273,11 @@ def split_by_registered_domain(
     train_records: list[dict[str, Any]] = []
     test_records: list[dict[str, Any]] = []
 
-    for dom, recs in domain_to_records.items():
+    for dom in sorted(domain_to_records.keys()):
+        recs = sorted(
+            domain_to_records[dom],
+            key=lambda r: (str(r.get("url", "")), str(r.get("threat_category", ""))),
+        )
         if dom in test_domains:
             test_records.extend(recs)
         else:
@@ -292,6 +304,7 @@ def run_dataset_pipeline(
     verified_legitimate_path: str | None = None,
     extract_features_flag: bool = True,
     sample_limit: int | None = None,
+    url_feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> dict[str, Any]:
     """Execute the end-to-end dataset preparation pipeline.
 
@@ -474,10 +487,16 @@ def run_dataset_pipeline(
     # ── 3. Extract 20 Canonical Features for Verified URLs ──────────
     verified_all: list[dict[str, Any]] = surviving_threats + surviving_legit
 
+    resolved_feature_version = normalize_feature_version(url_feature_version)
+
     if extract_features_flag:
-        logger.info("Extracting 20 canonical URL features for %d verified URLs...", len(verified_all))
+        logger.info(
+            "Extracting 20 canonical URL features (%s) for %d verified URLs...",
+            resolved_feature_version,
+            len(verified_all),
+        )
         for rec in verified_all:
-            feats = extract_url_features(rec["url"])
+            feats = extract_url_features(rec["url"], feature_version=resolved_feature_version)
             rec.update(feats)
 
     # ── 4. Domain Grouping Split Verification ───────────────────────
@@ -565,6 +584,7 @@ def run_dataset_pipeline(
 
     summary = {
         "summary_timestamp": summary_timestamp,
+        "url_feature_version": resolved_feature_version,
         "raw_sources_inspected": raw_sources_inspected,
         "total_raw_rows_inspected": total_raw_rows,
         "duplicates_removed": duplicates_removed,

@@ -49,7 +49,11 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from ml.features.url_features import FEATURE_NAMES
+from ml.features.url_features import (
+    CURRENT_URL_FEATURE_VERSION,
+    FEATURE_NAMES,
+    normalize_feature_version,
+)
 from ml.training.dataset_pipeline import extract_registered_domain, split_by_registered_domain
 
 logger = logging.getLogger(__name__)
@@ -134,6 +138,7 @@ def train_model(
     class_mapping_path: str | None = None,
     test_size: float = TEST_SIZE,
     random_state: int = RANDOM_STATE,
+    feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> dict[str, Any]:
     """End-to-end 3-class training pipeline with registered-domain grouping.
 
@@ -153,6 +158,7 @@ def train_model(
     dict
         ``{"metrics": {...}, "provenance": {...}, "model_path": ..., ...}``
     """
+    resolved_feature_version = normalize_feature_version(feature_version)
     model_path = os.path.abspath(model_path or _DEFAULT_MODEL_PATH)
     features_path = os.path.abspath(features_path or _DEFAULT_FEATURES_PATH)
     eval_path = os.path.abspath(eval_path or _DEFAULT_EVAL_PATH)
@@ -242,6 +248,7 @@ def train_model(
         "model_type": "RandomForestClassifier",
         "n_estimators": 100,
         "feature_count": len(FEATURE_NAMES),
+        "feature_version": resolved_feature_version,
     }
 
     metrics["dataset_provenance"] = provenance

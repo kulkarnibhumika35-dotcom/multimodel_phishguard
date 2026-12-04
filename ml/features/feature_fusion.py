@@ -27,8 +27,12 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from ml.features.url_features import FEATURE_NAMES as URL_FEATURE_NAMES
-from ml.features.url_features import extract_url_features
+from ml.features.url_features import (
+    CURRENT_URL_FEATURE_VERSION,
+    FEATURE_NAMES as URL_FEATURE_NAMES,
+    extract_url_features,
+    normalize_feature_version,
+)
 from ml.features.visual_features import VISUAL_FEATURE_NAMES, extract_visual_features
 
 # ── Canonical Fused Feature Names (Fixed Order) ────────────────
@@ -48,6 +52,7 @@ FUSED_FEATURE_NAMES: list[str] = (
 def fuse_features(
     url_input: Union[Mapping[str, Any], str, None],
     visual_input: Union[Mapping[str, Any], np.ndarray, str, bytes, os.PathLike, None] = None,
+    url_feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> dict[str, int | float]:
     """Combine URL features and visual features into an ordered dictionary.
 
@@ -61,13 +66,15 @@ def fuse_features(
         a file path, or image bytes. If unavailable or invalid,
         `has_visual_features` is explicitly set to 0 and all visual
         features are safely zeroed.
+    url_feature_version : str
+        Explicit URL feature version to extract when *url_input* is a raw URL string.
 
     Returns
     -------
     dict[str, int | float]
         Dictionary matching the exact keys and order of `FUSED_FEATURE_NAMES`.
     """
-    url_feats = _process_url_input(url_input)
+    url_feats = _process_url_input(url_input, url_feature_version=url_feature_version)
     visual_feats, has_visual = _process_visual_input(visual_input)
 
     fused: dict[str, int | float] = {}
@@ -89,6 +96,7 @@ def fuse_features(
 def fuse_feature_vector(
     url_input: Union[Mapping[str, Any], str, None],
     visual_input: Union[Mapping[str, Any], np.ndarray, str, bytes, os.PathLike, None] = None,
+    url_feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> np.ndarray:
     """Combine URL and visual features into a 1D NumPy float64 vector.
 
@@ -99,7 +107,7 @@ def fuse_feature_vector(
     np.ndarray
         1D array of shape `(len(FUSED_FEATURE_NAMES),)` with dtype `float64`.
     """
-    fused_dict = fuse_features(url_input, visual_input)
+    fused_dict = fuse_features(url_input, visual_input, url_feature_version=url_feature_version)
     return fused_dict_to_vector(fused_dict)
 
 
@@ -145,11 +153,15 @@ def _sanitize_int(value: Any, default: int = 0) -> int:
         return default
 
 
-def _process_url_input(url_input: Any) -> dict[str, int | float]:
+def _process_url_input(
+    url_input: Any,
+    url_feature_version: str = CURRENT_URL_FEATURE_VERSION,
+) -> dict[str, int | float]:
     """Extract or validate URL features."""
     if isinstance(url_input, str):
-        # Raw URL string provided -> extract features
-        return extract_url_features(url_input)
+        # Raw URL string provided -> extract features under requested version
+        resolved_version = normalize_feature_version(url_feature_version)
+        return extract_url_features(url_input, feature_version=resolved_version)
 
     if isinstance(url_input, Mapping):
         # Pre-extracted dictionary provided -> validate and sanitize each key

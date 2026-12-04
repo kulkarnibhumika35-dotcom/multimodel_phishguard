@@ -18,7 +18,10 @@ import json
 import os
 import pytest
 
-from ml.features.url_features import FEATURE_NAMES
+import subprocess
+import sys
+
+from ml.features.url_features import FEATURE_NAMES, URL_FEATURE_VERSION_STRICT_IP
 from ml.training.dataset_pipeline import (
     THREAT_CATEGORY_LEGITIMATE,
     THREAT_CATEGORY_MALWARE,
@@ -430,3 +433,74 @@ class TestPhiUSIILIntegration:
         assert leak_info["domain_overlap_count"] == 0
         assert leak_info["leakage_rate_percent"] == "0.00%"
         assert leak_info["status"] == "ZERO_LEAKAGE_VERIFIED"
+        assert summary["url_feature_version"] == URL_FEATURE_VERSION_STRICT_IP
+
+
+class TestSplitDeterminismAndReproducibility:
+    @staticmethod
+    def _build_tied_records() -> list[dict[str, str]]:
+        # Domains with tied categories intentionally exercise max-count tie-breaking
+        return [
+            {"url": "https://tied-alpha.com/a", "registered_domain": "tied-alpha.com", "threat_category": "phishing"},
+            {"url": "https://tied-alpha.com/b", "registered_domain": "tied-alpha.com", "threat_category": "malware_distribution"},
+            {"url": "https://tied-beta.org/a", "registered_domain": "tied-beta.org", "threat_category": "legitimate"},
+            {"url": "https://tied-beta.org/b", "registered_domain": "tied-beta.org", "threat_category": "phishing"},
+            {"url": "https://tied-gamma.net/a", "registered_domain": "tied-gamma.net", "threat_category": "malware_distribution"},
+            {"url": "https://tied-gamma.net/b", "registered_domain": "tied-gamma.net", "threat_category": "legitimate"},
+            {"url": "https://pure-legit-1.com", "registered_domain": "pure-legit-1.com", "threat_category": "legitimate"},
+            {"url": "https://pure-legit-2.com", "registered_domain": "pure-legit-2.com", "threat_category": "legitimate"},
+            {"url": "https://pure-phish-1.xyz", "registered_domain": "pure-phish-1.xyz", "threat_category": "phishing"},
+            {"url": "https://pure-phish-2.xyz", "registered_domain": "pure-phish-2.xyz", "threat_category": "phishing"},
+            {"url": "https://pure-mal-1.ru", "registered_domain": "pure-mal-1.ru", "threat_category": "malware_distribution"},
+            {"url": "https://pure-mal-2.ru", "registered_domain": "pure-mal-2.ru", "threat_category": "malware_distribution"},
+        ]
+
+    def test_split_deterministic_across_input_orderings(self):
+        recs_forward = self._build_tied_records()
+        recs_reversed = list(reversed(self._build_tied_records()))
+
+        tr1, te1 = split_by_registered_domain(recs_forward, test_size=0.35, random_state=42, stratify_by_category=True)
+        tr2, te2 = split_by_registered_domain(recs_reversed, test_size=0.35, random_state=42, stratify_by_category=True)
+
+        assert [r["url"] for r in tr1] == [r["url"] for r in tr2]
+        assert [r["url"] for r in te1] == [r["url"] for r in te2]
+        assert {r["registered_domain"] for r in tr1}.isdisjoint({r["registered_domain"] for r in te1})
+
+    def test_split_reproducible_across_pythonhashseed(self):
+        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        script = (
+            "import json; "
+            "from ml.training.dataset_pipeline import split_by_registered_domain; "
+            "recs = ["
+            "{'url': 'https://t1.com/1', 'registered_domain': 't1.com', 'threat_category': 'phishing'},"
+            "{'url': 'https://t1.com/2', 'registered_domain': 't1.com', 'threat_category': 'malware_distribution'},"
+            "{'url': 'https://t2.org/1', 'registered_domain': 't2.org', 'threat_category': 'legitimate'},"
+            "{'url': 'https://t2.org/2', 'registered_domain': 't2.org', 'threat_category': 'phishing'},"
+            "{'url': 'https://t3.net/1', 'registered_domain': 't3.net', 'threat_category': 'malware_distribution'},"
+            "{'url': 'https://t3.net/2', 'registered_domain': 't3.net', 'threat_category': 'legitimate'},"
+            "{'url': 'https://l1.com', 'registered_domain': 'l1.com', 'threat_category': 'legitimate'},"
+            "{'url': 'https://l2.com', 'registered_domain': 'l2.com', 'threat_category': 'legitimate'},"
+            "{'url': 'https://p1.xyz', 'registered_domain': 'p1.xyz', 'threat_category': 'phishing'},"
+            "{'url': 'https://p2.xyz', 'registered_domain': 'p2.xyz', 'threat_category': 'phishing'},"
+            "{'url': 'https://m1.ru', 'registered_domain': 'm1.ru', 'threat_category': 'malware_distribution'},"
+            "{'url': 'https://m2.ru', 'registered_domain': 'm2.ru', 'threat_category': 'malware_distribution'},"
+            "]; "
+            "tr, te = split_by_registered_domain(recs, test_size=0.35, random_state=42, stratify_by_category=True); "
+            "print(json.dumps({'train': [r['url'] for r in tr], 'test': [r['url'] for r in te]}))"
+        )
+
+        outputs = []
+        for seed in ("0", "1", "42", "987654"):
+            env = os.environ.copy()
+            env["PYTHONHASHSEED"] = seed
+            proc = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=project_root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            outputs.append(proc.stdout.strip())
+
+        assert len(set(outputs)) == 1, f"Split varied across PYTHONHASHSEED: {outputs}"

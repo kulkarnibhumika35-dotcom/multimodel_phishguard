@@ -50,8 +50,12 @@ from ml.features.feature_fusion import (
     fused_dict_to_vector,
     get_fused_feature_names,
 )
-from ml.features.url_features import FEATURE_NAMES as URL_FEATURE_NAMES
-from ml.features.url_features import extract_url_features
+from ml.features.url_features import (
+    CURRENT_URL_FEATURE_VERSION,
+    FEATURE_NAMES as URL_FEATURE_NAMES,
+    extract_url_features,
+    normalize_feature_version,
+)
 from ml.features.visual_features import VISUAL_FEATURE_NAMES
 from ml.training.dataset_pipeline import split_by_registered_domain
 
@@ -109,7 +113,10 @@ PROVENANCE_LIMITATION_NOTICE = (
 
 # ── Step 1: Feature Extraction & Dataset Preparation ─────────────────
 
-def build_multimodal_record(visual_record: Mapping[str, Any]) -> dict[str, Any]:
+def build_multimodal_record(
+    visual_record: Mapping[str, Any],
+    url_feature_version: str = CURRENT_URL_FEATURE_VERSION,
+) -> dict[str, Any]:
     """Combine a visual dataset record with extracted URL features.
 
     Parameters
@@ -124,8 +131,9 @@ def build_multimodal_record(visual_record: Mapping[str, Any]) -> dict[str, Any]:
         Unified dictionary with 9 metadata fields + 51 fused features matching
         MULTIMODAL_FIELDNAMES.
     """
+    resolved_version = normalize_feature_version(url_feature_version)
     orig_url = str(visual_record["original_url"]).strip()
-    url_feats = extract_url_features(orig_url)
+    url_feats = extract_url_features(orig_url, feature_version=resolved_version)
 
     # Extract and parse 30 visual features
     vis_feats: dict[str, int | float] = {}
@@ -168,6 +176,7 @@ def prepare_multimodal_dataset(
     visual_test_csv_path: str | os.PathLike = VISUAL_TEST_CSV,
     test_size: float = 0.2,
     random_state: int = 42,
+    url_feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> dict[str, Any]:
     """Prepare the complete 51-feature multimodal dataset and partitioned splits.
 
@@ -210,9 +219,10 @@ def prepare_multimodal_dataset(
     total_samples = len(raw_visual_rows)
     logger.info("Loaded %d visual records. Extracting URL features and assembling 51-feature vectors...", total_samples)
 
+    resolved_version = normalize_feature_version(url_feature_version)
     multimodal_records: list[dict[str, Any]] = []
     for idx, row in enumerate(raw_visual_rows):
-        rec = build_multimodal_record(row)
+        rec = build_multimodal_record(row, url_feature_version=resolved_version)
         multimodal_records.append(rec)
 
     # ── Write Full Multimodal Dataset ──────────────────────────────

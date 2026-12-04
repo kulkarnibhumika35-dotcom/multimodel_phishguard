@@ -17,7 +17,12 @@ import sys
 # Ensure project root is importable
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from ml.features.url_features import FEATURE_NAMES, extract_url_features
+from ml.features.url_features import (
+    CURRENT_URL_FEATURE_VERSION,
+    FEATURE_NAMES,
+    extract_url_features,
+    normalize_feature_version,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +51,7 @@ def prepare_dataset(
     output_path: str,
     url_column: str = "url",
     label_column: str = "label",
+    feature_version: str = CURRENT_URL_FEATURE_VERSION,
 ) -> dict[str, int]:
     """Read *input_path* CSV, clean it, extract features, and write to *output_path*.
 
@@ -107,9 +113,10 @@ def prepare_dataset(
     dropped_duplicate = before - len(rows)
 
     # ── 4. Extract features ─────────────────────────────────────
+    resolved_version = normalize_feature_version(feature_version)
     processed: list[dict] = []
     for r in rows:
-        features = extract_url_features(r["url"])
+        features = extract_url_features(r["url"], feature_version=resolved_version)
         row = {"url": r["url"], "label": r["label"]}
         row.update(features)
         processed.append(row)
