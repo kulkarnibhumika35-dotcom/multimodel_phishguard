@@ -1,0 +1,22 @@
+{
+  "updated_at": "2026-12-04T12:14:21.273206+00:00",
+  "target_verified_urls": 500,
+  "verified_count": 500,
+  "quarantined_or_rejected_count": 489,
+  "batches_completed": 12,
+  "elapsed_seconds": 248.69,
+  "unavailable_reputation_services": [
+    {
+      "service": "google_safe_browsing_web_risk",
+      "reason": "No API key / GCP credential configured in local environment"
+    },
+    {
+      "service": "virustotal_v3",
+      "reason": "No VirusTotal API key configured in local environment"
+    },
+    {
+      "service": "openphish_commercial_feed",
+      "reason": "Using local Kaggle OpenPhish snapshot; live real-time commercial feed requires subscription"
+    }
+  ]
+}

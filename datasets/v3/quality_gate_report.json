@@ -1,0 +1,279 @@
+{
+  "generated_at": "2026-12-04T12:38:35.395813+00:00",
+  "feature_version": "3.0-public-suffix-brand-aware",
+  "licensing_and_exclusions": {
+    "openphish_community_excluded": 300,
+    "tranco_raw_unverified_excluded_from_supervised": 24406,
+    "unverified_candidates_retained_separately": 24400,
+    "regression_holdouts_excluded": [
+      "claude.ai",
+      "github.com",
+      "google.com",
+      "microsoft.com",
+      "tbcpl.lol",
+      "wikipedia.org"
+    ],
+    "unavailable_reputation_services": [
+      {
+        "service": "google_safe_browsing_web_risk",
+        "reason": "No API key / GCP credential configured in local environment"
+      },
+      {
+        "service": "virustotal_v3",
+        "reason": "No VirusTotal API key configured in local environment"
+      },
+      {
+        "service": "openphish_commercial_feed",
+        "reason": "Using local Kaggle OpenPhish snapshot; live real-time commercial feed requires subscription"
+      }
+    ]
+  },
+  "url_dataset_summary": {
+    "total_rows": 3195,
+    "split_counts": {
+      "train": 2235,
+      "val": 480,
+      "test": 480
+    },
+    "class_counts": {
+      "malware_distribution": 812,
+      "legitimate": 1071,
+      "phishing": 1312
+    },
+    "source_counts": {
+      "urlhaus_cc0": 812,
+      "phiusiil_cc_by_4_0": 1328,
+      "phishtank_zenodo_23477065": 254,
+      "phishtank_verified_online": 480,
+      "tranco_cc_by_4_0_live_verified": 243,
+      "curated_diverse_seed": 78
+    },
+    "verification_confidence_counts": {
+      "corroborated_malware_urlhaus": 812,
+      "historical_phiusiil_audited": 750,
+      "corroborated_phishing_phishtank_zenodo": 254,
+      "corroborated_phishing_phishtank": 480,
+      "corroborated_phishing_phiusiil": 578,
+      "corroborated_benign": 94,
+      "provisionally_accepted": 227
+    },
+    "by_class_lexical_shapes": {
+      "legitimate": {
+        "count": 1071,
+        "unique_domains": 843,
+        "www_pct": 84.41,
+        "bare_apex_pct": 8.59,
+        "non_www_subdomain_pct": 7.0,
+        "path_gt0_pct": 23.06,
+        "query_gt0_pct": 4.95,
+        "suspicious_keyword_pct": 1.49,
+        "has_ip_pct": 0.0,
+        "is_https_pct": 100.0,
+        "mean_path_length": 3.73,
+        "mean_query_length": 4.37,
+        "mean_num_subdomains": 0.946
+      },
+      "phishing": {
+        "count": 1312,
+        "unique_domains": 791,
+        "www_pct": 22.33,
+        "bare_apex_pct": 29.73,
+        "non_www_subdomain_pct": 47.48,
+        "path_gt0_pct": 49.54,
+        "query_gt0_pct": 10.9,
+        "suspicious_keyword_pct": 4.65,
+        "has_ip_pct": 0.46,
+        "is_https_pct": 73.09,
+        "mean_path_length": 11.66,
+        "mean_query_length": 11.36,
+        "mean_num_subdomains": 0.859
+      },
+      "malware_distribution": {
+        "count": 812,
+        "unique_domains": 671,
+        "www_pct": 0.12,
+        "bare_apex_pct": 3.57,
+        "non_www_subdomain_pct": 21.06,
+        "path_gt0_pct": 96.8,
+        "query_gt0_pct": 0.86,
+        "suspicious_keyword_pct": 0.25,
+        "has_ip_pct": 75.25,
+        "is_https_pct": 19.83,
+        "mean_path_length": 9.5,
+        "mean_query_length": 0.58,
+        "mean_num_subdomains": 0.222
+      }
+    }
+  },
+  "multimodal_dataset_summary": {
+    "total_rows": 271,
+    "split_counts": {
+      "train": 191,
+      "val": 40,
+      "test": 40
+    },
+    "class_counts": {
+      "phishing": 243,
+      "legitimate": 28
+    },
+    "source_counts": {
+      "phishtank_zenodo_23477065_local_reuse": 243,
+      "verified_benign_live_1080p": 28
+    },
+    "verification_confidence_counts": {
+      "corroborated_phishing_phishtank_zenodo": 243,
+      "corroborated_benign": 17,
+      "provisionally_accepted": 11
+    },
+    "by_class_visual_summary": {
+      "legitimate": {
+        "count": 28,
+        "unique_domains": 20,
+        "mean_brightness": 194.31,
+        "mean_image_entropy": 2.7632,
+        "mean_edge_density": 0.02548,
+        "dark_theme_count": 4,
+        "light_theme_count": 24,
+        "resolution_counts": {
+          "1920x1080": 28
+        },
+        "source_counts": {
+          "verified_benign_live_1080p": 28
+        }
+      },
+      "phishing": {
+        "count": 243,
+        "unique_domains": 243,
+        "mean_brightness": 180.92,
+        "mean_image_entropy": 1.709,
+        "mean_edge_density": 0.01461,
+        "dark_theme_count": 59,
+        "light_theme_count": 184,
+        "resolution_counts": {
+          "1920x1080": 243
+        },
+        "source_counts": {
+          "phishtank_zenodo_23477065_local_reuse": 243
+        }
+      }
+    },
+    "by_class_lexical_shapes": {
+      "legitimate": {
+        "count": 28,
+        "unique_domains": 20,
+        "www_pct": 17.86,
+        "bare_apex_pct": 50.0,
+        "non_www_subdomain_pct": 32.14,
+        "path_gt0_pct": 75.0,
+        "query_gt0_pct": 14.29,
+        "suspicious_keyword_pct": 10.71,
+        "has_ip_pct": 0.0,
+        "is_https_pct": 100.0,
+        "mean_path_length": 8.29,
+        "mean_query_length": 3.29,
+        "mean_num_subdomains": 0.536
+      },
+      "phishing": {
+        "count": 243,
+        "unique_domains": 243,
+        "www_pct": 13.99,
+        "bare_apex_pct": 57.61,
+        "non_www_subdomain_pct": 28.4,
+        "path_gt0_pct": 84.77,
+        "query_gt0_pct": 23.05,
+        "suspicious_keyword_pct": 4.94,
+        "has_ip_pct": 0.0,
+        "is_https_pct": 90.95,
+        "mean_path_length": 22.32,
+        "mean_query_length": 32.49,
+        "mean_num_subdomains": 0.457
+      }
+    }
+  },
+  "independent_eval_cohort": {
+    "total_rows": 136,
+    "role_counts": {
+      "targeted_regression_holdout": 6,
+      "independent_disjoint_eval": 130
+    },
+    "class_counts": {
+      "legitimate": 55,
+      "phishing": 51,
+      "malware_distribution": 30
+    }
+  },
+  "dedup_and_conflicts": {
+    "live_benign_url_dups_removed": 0,
+    "phiusiil_legit_url_dups_removed": 0,
+    "phishtank_url_dups_removed": 145,
+    "phiusiil_phish_url_dups_removed": 1096,
+    "urlhaus_url_dups_removed": 3,
+    "mm_global_sha_or_dhash_dups_removed": 12,
+    "cross_class_domains_quarantined": 4,
+    "quarantine_reason_top20": {
+      "rejected:HTTP error": 183,
+      "quarantined:Domain-level threat overlap on root": 73,
+      "quarantined:Content quarantine": 69,
+      "quarantined:HTTP 403": 58,
+      "quarantined:Cross-domain redirect": 58,
+      "rejected:HTTP TLS error": 16,
+      "rejected:Non-HTML Content-Type": 7,
+      "rejected:HTTP 404": 7,
+      "rejected:HTTP 202": 6,
+      "rejected:HTTP 400": 5,
+      "rejected:HTTP 401": 2,
+      "rejected:HTTP 451": 2,
+      "rejected:HTTP 405": 1,
+      "rejected:HTTP 418": 1,
+      "quarantined:HTTP 429": 1
+    }
+  },
+  "leakage_checks": {
+    "url_train_val_domain_overlap": 0,
+    "url_train_test_domain_overlap": 0,
+    "url_val_test_domain_overlap": 0,
+    "mm_train_val_domain_overlap": 0,
+    "mm_train_test_domain_overlap": 0,
+    "mm_val_test_domain_overlap": 0,
+    "cross_model_url_train_vs_mm_test_domain_overlap": 0,
+    "cross_model_mm_train_vs_url_test_domain_overlap": 0,
+    "cross_model_url_train_vs_mm_val_domain_overlap": 0,
+    "holdout_overlap_in_any_split": 0,
+    "mm_cross_split_sha256_overlap": 0,
+    "mm_cross_split_dhash_near_dup_pairs": 0,
+    "historical_baseline_overlap": {
+      "baseline_url_test_unique_domains": 37128,
+      "v3_url_train_overlapping_baseline_url_test_domains": 271,
+      "v3_url_train_pct_of_baseline_url_test": 0.73,
+      "baseline_multimodal_test_unique_domains": 296,
+      "v3_mm_train_overlapping_baseline_mm_test_domains": 33
+    }
+  },
+  "storage_and_hashes": {
+    "v3_directory_total_bytes": 25813807,
+    "v3_directory_total_mb": 24.62,
+    "artifact_sha256_manifest": {
+      "benign_screenshots_failures.jsonl": "dfa406a5e9c2bf347595b01ebbf1e88c5437c61c1a1a46ce9f8c03719353f07b",
+      "benign_screenshots_manifest.jsonl": "6a6bb73c21b218e6079ad5ff8fd82103f915425488a7c32987d822522ddcefba",
+      "benign_urls_quarantined.jsonl": "a791644d0a07180ee6638f191e35348b14e57a85fb43bbf7a15160d507b51614",
+      "benign_urls_verified.jsonl": "4897a04ebf72e453440d83d15c27500620ac0add3379dcd65e9be86afea39cc8",
+      "cross_class_quarantined_conflicts.csv": "87b2ec073917a3369e1b183bfaf56d3d732c2f3b9487700fded27f1b3bbe6559",
+      "global_domain_partitions.json": "025cd400e29d1737c4114d23201e1618109b0968a0896d836fa92ce1efabbb39",
+      "independent_eval_cohort.csv": "b149b0c9386a13890d412f3698343312219bebe1771fe73aed9e0652d0fc7a5e",
+      "multimodal_v3_test.csv": "0924bc675ac82ad9a75af4c96358c5963a083fe159f0221358a25b4f22c466d5",
+      "multimodal_v3_train.csv": "b534af586a1e81ab043dfc5c8c0bdbe4bc3d0d1d733221ac43a5c96918dea0b9",
+      "multimodal_v3_val.csv": "a4d4329b8dec445644213ea587527784c412f10d8883b3c3b7f6ef53a5a1d8ee",
+      "phishing_screenshots_manifest.jsonl": "12ece020ca429cbb4a76b89db5131bd08b4fb93aad8a48cd37369a5d602043bc",
+      "phishing_screenshots_rejected.jsonl": "a0335c5b4f57bbc0262d72a8e6978543f4302b1b922f76f523d2953541dc8b76",
+      "stratified_benign_audit_sample.json": "5cbc6e29dc4df1b88d1837c44b528dffd5f589368e7d05ce2cbf307907aa5076",
+      "unverified_candidates_retained.jsonl": "a619518582a20641c6fb99292c3425961d7545772ba30efd991ad8bbc58592ee",
+      "url_acquisition_progress.json": "0ae7f219174782a3899fcfa7ae94655ef6d7d01e33aaf52ea0ecd2b632df7eec",
+      "url_v3_test.csv": "af9cedcd9ee01d46e49f265275d662b0dd8f1131811a901e5ca0bc56294d536f",
+      "url_v3_train.csv": "a6253fc7895ee3395c01ec38100d1a21c7da0df04d7d9dd6343084a7bd6573ac",
+      "url_v3_val.csv": "2bc2e2a28ae35c6a87b5b98f9127d48f826fdf290d4211d97450d6b6005861dd",
+      "visual_v3_test.csv": "5161ad7ee32f79b4bc01dc3db158da9af5968ec247388ce73fe42f4430769c2d",
+      "visual_v3_train.csv": "cf3fd068434d109ef60b38039bbff2fea2121eb6c0260d0524cd70867d8e1503",
+      "visual_v3_val.csv": "dc767032012c8abc1ac5f8a44eaf9715018b682c59c683e04e9c22043a1efe00"
+    }
+  }
+}

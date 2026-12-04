@@ -25,6 +25,13 @@ datasets/raw/
 datasets/processed/
 datasets/screenshots/
 datasets/downloads/
+datasets/v3/screenshots/
+datasets/v3_pilot/screenshots/
+datasets/v3_phase2b_checkpoint/
+datasets/v3/*.csv
+datasets/v3/*.jsonl
+datasets/v3_pilot/*.csv
+datasets/v3_pilot/*.jsonl
 *.zip
 *.tar.gz
 *.parquet

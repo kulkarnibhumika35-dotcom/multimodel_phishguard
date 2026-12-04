@@ -1,0 +1,167 @@
+{
+  "generated_at": "2026-12-04T11:21:54.865741+00:00",
+  "feature_version": "3.0-public-suffix-brand-aware",
+  "regression_holdout_domains": [
+    "claude.ai",
+    "github.com",
+    "google.com",
+    "microsoft.com",
+    "tbcpl.lol",
+    "wikipedia.org"
+  ],
+  "unavailable_reputation_services": [
+    {
+      "service": "google_safe_browsing_web_risk",
+      "reason": "No API key / GCP credential configured in local environment"
+    },
+    {
+      "service": "virustotal_v3",
+      "reason": "No VirusTotal API key configured in local environment"
+    },
+    {
+      "service": "openphish_commercial_feed",
+      "reason": "Using local Kaggle OpenPhish snapshot; live real-time commercial feed requires subscription"
+    }
+  ],
+  "benign_verification_summary": {
+    "total_seeds_tested": 40,
+    "status_counts": {
+      "verified_benign": 34,
+      "quarantined": 6
+    },
+    "verified_benign_raw": 34,
+    "verified_benign_after_url_dedup": 33,
+    "benign_url_duplicates_removed": 1,
+    "benign_screenshot_captured": 30,
+    "benign_screenshot_failures": [
+      {
+        "url": "https://www.mozilla.org",
+        "reason": "browser_timeout_25s"
+      },
+      {
+        "url": "https://fastapi.tiangolo.com",
+        "reason": "browser_timeout_25s"
+      },
+      {
+        "url": "https://www.bbc.co.uk/news",
+        "reason": "browser_timeout_25s"
+      }
+    ],
+    "benign_exact_sha_dups_removed": 0,
+    "benign_near_dhash_dups_removed": 0
+  },
+  "multimodal_pilot_summary": {
+    "total_records": 70,
+    "class_counts": {
+      "legitimate": 30,
+      "phishing": 40
+    },
+    "phishing_dups_removed": 37,
+    "unverified_candidates_retained_separately": 829,
+    "split_audit": {
+      "train_rows": 50,
+      "val_rows": 10,
+      "test_rows": 10,
+      "train_domains": 46,
+      "val_domains": 8,
+      "test_domains": 9,
+      "cross_split_domain_overlap": 0,
+      "cross_split_sha256_overlap": 0,
+      "cross_split_dhash_near_dup_pairs": 0
+    },
+    "visual_and_lexical_by_class": {
+      "legitimate": {
+        "count": 30,
+        "mean_brightness": 185.25,
+        "mean_image_entropy": 2.6227,
+        "mean_edge_density": 0.03612,
+        "dark_theme_count": 6,
+        "light_theme_count": 24,
+        "url_shapes": {
+          "count": 30,
+          "www_pct": 33.33,
+          "bare_apex_pct": 43.33,
+          "subdomain_gt0_pct": 53.33,
+          "path_gt0_pct": 40.0,
+          "mean_num_subdomains": 0.533,
+          "mean_path_length": 3.1
+        }
+      },
+      "phishing": {
+        "count": 40,
+        "mean_brightness": 209.07,
+        "mean_image_entropy": 1.2696,
+        "mean_edge_density": 0.01197,
+        "dark_theme_count": 5,
+        "light_theme_count": 35,
+        "url_shapes": {
+          "count": 40,
+          "www_pct": 7.5,
+          "bare_apex_pct": 60.0,
+          "subdomain_gt0_pct": 37.5,
+          "path_gt0_pct": 82.5,
+          "mean_num_subdomains": 0.475,
+          "mean_path_length": 23.05
+        }
+      }
+    }
+  },
+  "url_pilot_summary": {
+    "total_records": 353,
+    "class_counts": {
+      "legitimate": 33,
+      "phishing": 240,
+      "malware_distribution": 80
+    },
+    "split_audit": {
+      "train_rows": 245,
+      "val_rows": 54,
+      "test_rows": 54,
+      "train_domains": 195,
+      "val_domains": 44,
+      "test_domains": 45,
+      "cross_split_domain_overlap": 0,
+      "cross_split_sha256_overlap": 0,
+      "cross_split_dhash_near_dup_pairs": 0
+    },
+    "url_shapes_by_class": {
+      "legitimate": {
+        "count": 33,
+        "www_pct": 36.36,
+        "bare_apex_pct": 39.39,
+        "subdomain_gt0_pct": 57.58,
+        "path_gt0_pct": 39.39,
+        "mean_num_subdomains": 0.576,
+        "mean_path_length": 2.97
+      },
+      "phishing": {
+        "count": 240,
+        "www_pct": 24.58,
+        "bare_apex_pct": 31.67,
+        "subdomain_gt0_pct": 67.92,
+        "path_gt0_pct": 42.92,
+        "mean_num_subdomains": 0.842,
+        "mean_path_length": 10.68
+      },
+      "malware_distribution": {
+        "count": 80,
+        "www_pct": 1.25,
+        "bare_apex_pct": 1.25,
+        "subdomain_gt0_pct": 27.5,
+        "path_gt0_pct": 96.25,
+        "mean_num_subdomains": 0.275,
+        "mean_path_length": 9.18
+      }
+    }
+  },
+  "artifact_sha256_manifest": {
+    "multimodal_v3_pilot_test.csv": "83f721f6a326d5fb1b658895b81a9060b39481ab191e50a3702926ac9d18ca87",
+    "multimodal_v3_pilot_train.csv": "0b8548a227c33865778a5f94598a931b815c1b0d69222917f45ab3443500fc38",
+    "multimodal_v3_pilot_val.csv": "f2acddb8141f5ae82365882f23eb0eaacd23e121a9d47c51af81a896dd18ed36",
+    "unverified_candidates.jsonl": "a23a497cfd8f132e14066f7f9e141ca47d8741d7c63bcf64c36b7a822a305244",
+    "url_v3_pilot_test.csv": "417bb34df0dc6205534b95ba23d98dd7dd0ef1c746dc26b15d5253b5ca5f9a6a",
+    "url_v3_pilot_train.csv": "277240b939f3f5ca4b8607aad77c9cfcd7eb6355e5c91c1e4f95e63d678601df",
+    "url_v3_pilot_val.csv": "61a911e7a8fde62813f4843b601373ae67a430a75b372649e1537d2f1f7ca585",
+    "verification_log.jsonl": "93cb8267fb76f58d47dd1f3fbbcf0e8dd0e5215906a4c3d6bb447d4786f2e128"
+  }
+}
