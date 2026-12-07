@@ -1,26 +1,39 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
 dist/
 build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Virtual environments
 venv/
 .venv/
 env/
 
-# IDE
+# IDE & OS
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
 
-# Database
+# Runtime databases, logs, and temp files
+data/
 *.db
+*.sqlite
 *.sqlite3
+*.log
+*.tmp
+*.bak
 
+# Environment variables & secrets
+.env
+.env.*
 
-
-# Datasets
+# Datasets (excluded due to file sizes and upstream redistribution licenses)
 datasets/raw/
 datasets/processed/
 datasets/screenshots/
@@ -35,18 +48,11 @@ datasets/v3_pilot/*.jsonl
 *.zip
 *.tar.gz
 *.parquet
-# ML model artifacts
-ml/models/url_model.joblib
+
+# Large duplicate / legacy-backup >100MB ML model binaries
+# Active ml/models/url_model.joblib (~70.9 MB) is tracked via Git LFS (.gitattributes).
 ml/models_legacy_v1_backup/*.joblib
 ml/models_v3_candidate/url_model.joblib
 ml/models/*.pkl
 ml/models/*.h5
 *.onnx
-
-# Environment variables
-.env
-
-# OS
-.DS_Store
-Thumbs.db
-

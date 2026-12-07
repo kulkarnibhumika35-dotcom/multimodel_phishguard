@@ -150,11 +150,15 @@ class TestProbabilitySemantics:
         }
 
     def test_multimodal_full_probability_semantics(self, mock_url_features, sample_screenshot_b64):
-        """Verify multimodal full mode uses raw ensemble vote probability of phishing."""
+        """Verify URL-first full mode preserves URL primary distribution & supporting visual/MM telemetry."""
         arbiter = DecisionArbiter()
         url_model = MagicMock()
-        url_model.predict.return_value = np.array([0])
-        url_model.predict_proba.return_value = np.array([[0.95, 0.05, 0.00]])
+        url_model.predict.return_value = np.array([1])
+        url_model.predict_proba.return_value = np.array([[0.12, 0.88, 0.00]])
+
+        vis_model = MagicMock()
+        vis_model.predict.return_value = np.array([1])
+        vis_model.predict_proba.return_value = np.array([[0.10, 0.90]])
 
         multi_model = MagicMock()
         multi_model.predict.return_value = np.array([1])
@@ -164,14 +168,16 @@ class TestProbabilitySemantics:
             url="http://multimodal-test.com",
             url_features=mock_url_features,
             url_model=url_model,
+            visual_model=vis_model,
             multimodal_model=multi_model,
             screenshot_base64=sample_screenshot_b64,
         )
 
         assert res.model_routing == "multimodal_full"
+        assert res.threat_category == "phishing"
         assert res.risk_score == 0.88
         assert res.confidence == 0.88
-        assert res.decision_margin == round(abs(0.88 - 0.50), 4)
+        assert res.decision_margin == round(abs(0.88 - 0.12), 4)
         assert res.ambiguity_flag is False
 
     def test_malware_preemption_probability_semantics(self, mock_url_features):
@@ -463,7 +469,7 @@ class TestMalwarePreemptionInvariant:
     @pytest.mark.parametrize(
         "p_malware, expected_routing",
         [
-            (0.49, "multimodal_full"),       # Below 0.50 threshold: routes to multimodal
+            (0.49, "multimodal_disagreement_review"), # Below 0.50 threshold with strong URL/MM disagreement -> review
             (0.50, "url_malware_preempted"), # Exactly on 0.50 threshold: preempts
             (0.51, "url_malware_preempted"), # Above 0.50 threshold: preempts
             (0.99, "url_malware_preempted"), # High malware probability: preempts
@@ -486,7 +492,7 @@ class TestMalwarePreemptionInvariant:
         url_model.predict_proba.return_value = np.array([[p_legit, p_phish, p_malware]])
 
         multi_model = MagicMock()
-        multi_model.predict.return_value = np.array([0])  # Multimodal thinks legitimate
+        multi_model.predict.return_value = np.array([0])  # Multimodal thinks benign
         multi_model.predict_proba.return_value = np.array([[0.99, 0.01]])
 
         res = arbiter.arbitrate(
@@ -504,8 +510,8 @@ class TestMalwarePreemptionInvariant:
             assert res.confidence == p_malware
             multi_model.predict.assert_not_called()
         else:
-            assert res.prediction == 0
-            assert res.threat_category == "unverified_candidate"
+            assert res.prediction is None
+            assert res.threat_category == "suspicious_model_disagreement"
 
 
 # ── 5. Backward Compatibility & Database Integrity ───────────────────
@@ -637,28 +643,33 @@ class TestShadowModeInvariant:
 class TestFeatureVersionCompatibility:
     """Ensure Phase 1 corrected v2 features are never silently activated on existing v1 weights."""
 
-    def test_production_models_resolve_to_legacy_feature_version(self):
+    def test_production_models_resolve_to_v3_and_backup_to_legacy_feature_version(self):
+        from ml.features.url_features import URL_FEATURE_VERSION_V3
+
         mgr = get_model_manager()
         url_model, _, _ = mgr.get_url_model_and_explainer()
         multi_model, _ = mgr.get_multimodal_model()
 
         assert url_model is not None
         assert multi_model is not None
-        assert mgr.get_url_feature_version() == URL_FEATURE_VERSION_LEGACY
-        assert mgr.get_multimodal_feature_version() == URL_FEATURE_VERSION_LEGACY
+        assert mgr.get_url_feature_version() == URL_FEATURE_VERSION_V3
+        assert mgr.get_multimodal_feature_version() == URL_FEATURE_VERSION_V3
 
-    def test_production_analyze_url_uses_legacy_compatible_features_for_v1_models(self, isolated_db_session):
-        # Verify production analyze_url extracts legacy v1 features when using existing v1 weights
+        legacy_mgr = ModelManager()
+        legacy_url_path = os.path.join(ROOT_DIR, "ml", "models_legacy_v1_backup", "url_model.joblib")
+        legacy_mm_path = os.path.join(ROOT_DIR, "ml", "models_legacy_v1_backup", "multimodal_model.joblib")
+        legacy_mgr.load_url_model(legacy_url_path)
+        legacy_mgr.load_multimodal_model(legacy_mm_path)
+        assert legacy_mgr.get_url_feature_version() == URL_FEATURE_VERSION_LEGACY
+        assert legacy_mgr.get_multimodal_feature_version() == URL_FEATURE_VERSION_LEGACY
+
+    def test_production_analyze_url_uses_v3_features_after_activation(self, isolated_db_session):
         with isolated_db_session() as db:
             record_wiki = analyze_url("https://www.wikipedia.org/", db)
             assert record_wiki.threat_category == "legitimate"
             assert record_wiki.prediction == 0
-            assert record_wiki.class_probabilities["legitimate"] == pytest.approx(0.9489, abs=0.002)
-            assert record_wiki.class_probabilities["phishing"] == pytest.approx(0.0511, abs=0.002)
-
-            expl = record_wiki.explanation
-            # For target_class=0 (legitimate), legacy v1 match on 'ed' produces negative SHAP (-0.0192)
-            assert expl["all_contributions"]["has_ip_address"] == pytest.approx(-0.0192, abs=0.002)
+            assert record_wiki.class_probabilities["legitimate"] == pytest.approx(0.8568, abs=0.005)
+            assert record_wiki.class_probabilities["phishing"] == pytest.approx(0.1432, abs=0.005)
 
     def test_v2_sidecar_activates_v2_only_for_v2_model_and_blocks_mixed_multimodal(
         self, tmp_path, isolated_db_session, sample_screenshot_b64

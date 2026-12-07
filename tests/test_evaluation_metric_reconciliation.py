@@ -31,9 +31,10 @@ def evaluation_artifacts() -> dict:
     train_recs, test_recs = load_multimodal_splits()
     X_test, y_test = extract_multimodal_feature_matrix(test_recs)
 
-    url_clf = joblib.load(ROOT_DIR / "ml" / "models" / "url_model.joblib")
-    vis_clf = joblib.load(ROOT_DIR / "ml" / "models" / "visual_model.joblib")
-    multi_clf = joblib.load(ROOT_DIR / "ml" / "models" / "multimodal_model.joblib")
+    legacy_dir = ROOT_DIR / "ml" / "models_legacy_v1_backup"
+    url_clf = joblib.load(legacy_dir / "url_model.joblib")
+    vis_clf = joblib.load(legacy_dir / "visual_model.joblib")
+    multi_clf = joblib.load(legacy_dir / "multimodal_model.joblib")
 
     return {
         "train_recs": train_recs,
@@ -173,18 +174,19 @@ def test_positive_class_definition_consistency(evaluation_artifacts):
     assert list(vis_clf.classes_) == [0, 1]
     assert list(url_clf.classes_) == [0, 1, 2]
 
-    # Verify class mapping files
-    with open(ROOT_DIR / "ml" / "models" / "multimodal_class_mapping.json", "r", encoding="utf-8") as f:
+    # Verify preserved legacy class mapping files AND active v3 class mappings
+    legacy_dir = ROOT_DIR / "ml" / "models_legacy_v1_backup"
+    with open(legacy_dir / "multimodal_class_mapping.json", "r", encoding="utf-8") as f:
         multi_map = json.load(f)
     assert multi_map["1"] == "phishing"
     assert multi_map["0"] == "unverified_candidate"
 
-    with open(ROOT_DIR / "ml" / "models" / "visual_class_mapping.json", "r", encoding="utf-8") as f:
+    with open(legacy_dir / "visual_class_mapping.json", "r", encoding="utf-8") as f:
         vis_map = json.load(f)
     assert vis_map["1"] == "phishing"
     assert vis_map["0"] == "unverified_candidate"
 
-    with open(ROOT_DIR / "ml" / "models" / "class_mapping.json", "r", encoding="utf-8") as f:
+    with open(legacy_dir / "class_mapping.json", "r", encoding="utf-8") as f:
         url_map = json.load(f)
     assert url_map["class_to_name"]["1"] == "phishing"
     assert url_map["class_to_name"]["0"] == "legitimate"

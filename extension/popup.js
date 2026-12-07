@@ -137,17 +137,17 @@ function classifyPredictionState(data) {
     return "model_disagreement";
   }
 
-  // Unverified candidate: Multimodal class 0 or candidate threat category
-  // CRITICAL: Never map unverified candidate directly to verified legitimate
+  // Unverified candidate: Explicit candidate threat category or legacy multimodal class 0 without category
+  // CRITICAL: Never map unverified_candidate directly to legitimate
   if (
     cat === "unverified_candidate" ||
     cat === "candidate" ||
-    (pred === 0 && routing === "multimodal_full")
+    (!cat && pred === 0 && routing === "multimodal_full")
   ) {
     return "unverified_candidate";
   }
 
-  // Verified legitimate: URL-only baseline or explicit legitimate category
+  // Model-predicted legitimate: URL-first baseline or explicit legitimate category
   if (pred === 0 || cat === "legitimate") {
     return "legitimate";
   }
@@ -254,21 +254,23 @@ function renderProbabilities(probs, els, state) {
     return;
   }
 
+  const hasUnverifiedCandidateProb = probs.unverified_candidate !== undefined;
   const isCandidate =
     state === "unverified_candidate" ||
-    state === "model_disagreement" ||
-    (probs.unverified_candidate !== undefined && state !== "legitimate");
+    (hasUnverifiedCandidateProb && state !== "legitimate");
 
   if (els.legitLabel) {
     els.legitLabel.textContent = isCandidate ? "Candidate" : "Legitimate";
   }
 
   const pLegit = Number(
-    (isCandidate && probs.unverified_candidate !== undefined)
+    (hasUnverifiedCandidateProb && (isCandidate || probs.legitimate === undefined))
       ? probs.unverified_candidate
       : (probs.legitimate ?? 0)
   ) * 100;
   const pPhish = Number(probs.phishing ?? 0) * 100;
+  const hasMalwareProb =
+    probs.malware_distribution !== undefined || probs.malware !== undefined;
   const pMalware = Number(probs.malware_distribution ?? probs.malware ?? 0) * 100;
 
   if (els.legitBar && els.legitVal) {
@@ -289,7 +291,7 @@ function renderProbabilities(probs, els, state) {
   }
 
   if (els.malwareBar && els.malwareVal) {
-    if (isCandidate || probs.malware_distribution === undefined) {
+    if (!hasMalwareProb) {
       els.malwareBar.style.width = "0%";
       els.malwareVal.textContent = "Not scored by the multimodal model";
       els.malwareVal.title = "Malware is not scored by the binary multimodal model. Evaluated by standalone URL model pre-screening.";
@@ -348,7 +350,7 @@ function renderFeatures(topFeatures, els, state, routing) {
     notice.style.color = "#7b8fa8";
     notice.style.marginBottom = "8px";
     notice.style.fontStyle = "italic";
-    notice.textContent = "ℹ️ Indicators reflect standalone URL model lexical attributions. Multimodal SHAP is not implemented.";
+    notice.textContent = "ℹ️ Explanations reflect the primary 20-feature URL model (runtime SHAP). Multimodal SHAP is offline-only.";
     els.list.appendChild(notice);
   }
 
@@ -438,7 +440,7 @@ function renderMultiModelBreakdown(data, els) {
   // 1. URL Model Card
   if (els.subUrlStatus && els.subUrlPred && els.subUrlProbs) {
     if (urlRes && urlRes.status === "completed") {
-      els.subUrlStatus.textContent = "Evaluated";
+      els.subUrlStatus.textContent = "Primary Classifier";
       els.subUrlStatus.className = "sub-badge sub-badge-active";
       els.subUrlPred.textContent = formatSupplementaryCategory(
         urlRes.prediction,
@@ -464,16 +466,18 @@ function renderMultiModelBreakdown(data, els) {
   // 2. Multimodal Model Card
   if (els.subMultiStatus && els.subMultiPred && els.subMultiProbs) {
     if (multiRes && multiRes.status === "completed") {
-      els.subMultiStatus.textContent = "Primary Arbiter";
+      els.subMultiStatus.textContent = "Supporting";
       els.subMultiStatus.className = "sub-badge sub-badge-active";
       els.subMultiPred.textContent = formatSupplementaryCategory(
         multiRes.prediction,
         multiRes.threat_category
       );
       if (multiRes.probabilities) {
-        const pCand = ((multiRes.probabilities.unverified_candidate ?? 0) * 100).toFixed(1);
+        const hasLegit = multiRes.probabilities.legitimate !== undefined;
+        const class0Label = hasLegit ? "Legitimate" : "Candidate";
+        const pClass0 = ((hasLegit ? multiRes.probabilities.legitimate : (multiRes.probabilities.unverified_candidate ?? 0)) * 100).toFixed(1);
         const pPhi = ((multiRes.probabilities.phishing ?? 0) * 100).toFixed(1);
-        els.subMultiProbs.textContent = `Candidate: ${pCand}% | Phishing: ${pPhi}%`;
+        els.subMultiProbs.textContent = `${class0Label}: ${pClass0}% | Phishing: ${pPhi}%`;
       } else {
         els.subMultiProbs.textContent = "";
       }
@@ -494,16 +498,18 @@ function renderMultiModelBreakdown(data, els) {
   // 3. Visual Model Card
   if (els.subVisStatus && els.subVisPred && els.subVisProbs) {
     if (visRes && visRes.status === "completed") {
-      els.subVisStatus.textContent = "Auxiliary";
+      els.subVisStatus.textContent = "Supporting";
       els.subVisStatus.className = "sub-badge sub-badge-active";
       els.subVisPred.textContent = formatSupplementaryCategory(
         visRes.prediction,
         visRes.threat_category
       );
       if (visRes.probabilities) {
-        const pCand = ((visRes.probabilities.unverified_candidate ?? 0) * 100).toFixed(1);
+        const hasLegit = visRes.probabilities.legitimate !== undefined;
+        const class0Label = hasLegit ? "Legitimate" : "Candidate";
+        const pClass0 = ((hasLegit ? visRes.probabilities.legitimate : (visRes.probabilities.unverified_candidate ?? 0)) * 100).toFixed(1);
         const pPhi = ((visRes.probabilities.phishing ?? 0) * 100).toFixed(1);
-        els.subVisProbs.textContent = `Candidate: ${pCand}% | Phishing: ${pPhi}%`;
+        els.subVisProbs.textContent = `${class0Label}: ${pClass0}% | Phishing: ${pPhi}%`;
       } else {
         els.subVisProbs.textContent = "";
       }
@@ -663,7 +669,8 @@ function renderResult(data, elements = {}) {
       if (els.shield) els.shield.classList.add("shield-warn");
       if (els.infoNotice) {
         els.infoNotice.textContent =
-          "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. Exercise caution before entering credentials.";
+          data.fallback_reason ||
+          "Cross-model disagreement detected between URL and visual-multimodal signals. Exercise caution before entering credentials.";
         els.infoNotice.classList.add("notice-warn");
         showElement(els.infoNotice);
       }
@@ -700,7 +707,7 @@ function renderResult(data, elements = {}) {
     case "legitimate": {
       if (els.threatCategoryEl) els.threatCategoryEl.classList.add("status-safe");
       if (els.statusEl) {
-        els.statusEl.textContent = "Safe";
+        els.statusEl.textContent = "Low Risk";
         els.statusEl.classList.add("status-safe");
       }
       if (els.riskScoreEl) {
@@ -710,7 +717,7 @@ function renderResult(data, elements = {}) {
       if (els.shield) els.shield.classList.add("shield-safe");
       if (els.infoNotice) {
         els.infoNotice.textContent =
-          "Verified legitimate website. Low threat indicators detected.";
+          "Low predicted phishing/malware risk (model prediction only — NOT independent verification of safety).";
         els.infoNotice.classList.add("notice-safe");
         showElement(els.infoNotice);
       }

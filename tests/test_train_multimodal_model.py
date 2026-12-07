@@ -244,10 +244,10 @@ class TestModelPersistenceAndLoading:
 
     @pytest.mark.skipif(not os.path.exists(DEFAULT_CLASS_MAPPING_PATH), reason="multimodal_class_mapping.json not yet created")
     def test_class_mapping_json_alignment(self):
-        """Verify persisted class mapping JSON maps 0 to unverified_candidate and 1 to phishing."""
+        """Verify persisted class mapping JSON maps 0 to legitimate/unverified_candidate and 1 to phishing."""
         with open(DEFAULT_CLASS_MAPPING_PATH, "r", encoding="utf-8") as f:
             cmap = json.load(f)
-        assert cmap["0"] == "unverified_candidate"
+        assert cmap["0"] in ("unverified_candidate", "legitimate")
         assert cmap["1"] == "phishing"
 
 

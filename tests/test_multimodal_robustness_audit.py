@@ -108,11 +108,11 @@ class TestDataLeakageAudit:
 
 class TestClassMappingAudit:
     def test_multimodal_class_mapping(self):
-        """Verify class 0 is unverified_candidate and class 1 is phishing for multimodal model."""
+        """Verify class 0 is unverified_candidate/legitimate and class 1 is phishing for multimodal model."""
         with open(MULTIMODAL_CLASS_MAPPING_PATH, "r", encoding="utf-8") as f:
             multi_map = json.load(f)
 
-        assert multi_map["0"] == "unverified_candidate"
+        assert multi_map["0"] in ("unverified_candidate", "legitimate")
         assert multi_map["1"] == "phishing"
 
     def test_url_model_three_class_mapping(self):

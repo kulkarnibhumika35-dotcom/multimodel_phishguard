@@ -155,6 +155,35 @@ class ModelManager:
         """Return the resolved URL feature version required by the loaded multimodal model."""
         return self._multimodal_feature_version
 
+    @staticmethod
+    def _resolve_class_mapping(
+        model_path: str,
+        sibling_filename: str,
+        default_mapping_path: str,
+        base_mapping: dict[int, str],
+    ) -> dict[int, str]:
+        """Resolve class mapping preferring sibling JSON in the loaded model's directory."""
+        model_dir = os.path.dirname(os.path.abspath(model_path))
+        candidate_paths = [
+            os.path.join(model_dir, sibling_filename),
+            default_mapping_path,
+        ]
+        resolved = dict(base_mapping)
+        for path in candidate_paths:
+            if os.path.isfile(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        raw = json.load(f)
+                    if isinstance(raw, dict):
+                        c2n = raw.get("class_to_name", raw)
+                        parsed = {int(k): str(v) for k, v in c2n.items() if str(k).isdigit()}
+                        if parsed:
+                            resolved.update(parsed)
+                            return resolved
+                except Exception:
+                    continue
+        return resolved
+
     # ── URL Model Accessors ──────────────────────────────────────────
 
     def get_url_model_and_explainer(
@@ -233,14 +262,13 @@ class ModelManager:
                 self._url_loaded_mtime = None
                 return None, None, self._url_class_mapping
 
-            # Load class mapping
-            class_mapping = dict(CLASS_MAP)
-            try:
-                disk_mapping = load_class_mapping(DEFAULT_URL_CLASS_MAPPING_PATH)
-                if disk_mapping:
-                    class_mapping.update(disk_mapping)
-            except Exception:
-                pass
+            # Load class mapping preferring sibling artifact directory
+            class_mapping = self._resolve_class_mapping(
+                path,
+                sibling_filename="class_mapping.json",
+                default_mapping_path=DEFAULT_URL_CLASS_MAPPING_PATH,
+                base_mapping=dict(CLASS_MAP),
+            )
 
             if hasattr(clf, "classes_"):
                 classes = list(clf.classes_)
@@ -343,15 +371,13 @@ class ModelManager:
                 self._visual_model = None
                 return None, self._visual_class_mapping
 
-            # Load class mapping
-            cmap = {0: "unverified_candidate", 1: "phishing"}
-            if os.path.isfile(DEFAULT_VISUAL_CLASS_MAPPING_PATH):
-                try:
-                    with open(DEFAULT_VISUAL_CLASS_MAPPING_PATH, "r", encoding="utf-8") as f:
-                        raw = json.load(f)
-                        cmap = {int(k): str(v) for k, v in raw.items()}
-                except Exception:
-                    pass
+            # Load class mapping preferring sibling artifact directory
+            cmap = self._resolve_class_mapping(
+                path,
+                sibling_filename="visual_class_mapping.json",
+                default_mapping_path=DEFAULT_VISUAL_CLASS_MAPPING_PATH,
+                base_mapping={0: "unverified_candidate", 1: "phishing"},
+            )
 
             self._visual_model = clf
             self._visual_class_mapping = cmap
@@ -427,15 +453,13 @@ class ModelManager:
                 self._multimodal_model = None
                 return None, self._multimodal_class_mapping
 
-            # Load class mapping
-            cmap = {0: "unverified_candidate", 1: "phishing"}
-            if os.path.isfile(DEFAULT_MULTIMODAL_CLASS_MAPPING_PATH):
-                try:
-                    with open(DEFAULT_MULTIMODAL_CLASS_MAPPING_PATH, "r", encoding="utf-8") as f:
-                        raw = json.load(f)
-                        cmap = {int(k): str(v) for k, v in raw.items()}
-                except Exception:
-                    pass
+            # Load class mapping preferring sibling artifact directory
+            cmap = self._resolve_class_mapping(
+                path,
+                sibling_filename="multimodal_class_mapping.json",
+                default_mapping_path=DEFAULT_MULTIMODAL_CLASS_MAPPING_PATH,
+                base_mapping={0: "unverified_candidate", 1: "phishing"},
+            )
 
             multi_feature_version = self._resolve_artifact_feature_version(
                 path,
@@ -566,8 +590,8 @@ def analyze_url(
     explanation_payload: dict[str, Any] | None = None
 
     if arb_result.model_routing in ("multimodal_full", "multimodal_disagreement_review"):
-        # Multimodal pipeline is active: Multimodal SHAP is not implemented.
-        # NEVER claim URL SHAP explains multimodal decisions, and NEVER label target as "legitimate".
+        # URL-first arbitration governs with supporting visual/multimodal signals.
+        # Runtime SHAP always explains the 20-feature URL model (never claims multimodal runtime SHAP).
         url_pred = (
             arb_result.url_model_result.get("prediction")
             if arb_result.url_model_result
@@ -586,18 +610,25 @@ def analyze_url(
                 logger.warning("URL-model SHAP explanation failed for URL %s: %s", url, exc)
                 url_expl_res = {"status": "error", "error": str(exc)}
 
+        explains_target = (
+            "url_model_primary"
+            if arb_result.model_routing == "multimodal_full"
+            else "url_model_sub_verdict"
+        )
         explanation_payload = {
-            "status": "multimodal_unsupported",
+            "status": "completed" if top_features else "multimodal_unsupported",
+            "multimodal_shap_supported": False,
             "explainer_model": "url_model",
-            "explains": "url_model_sub_verdict",
-            "governing_model": "multimodal_model",
+            "explains": explains_target,
+            "governing_model": "url_model",
+            "decision_policy": "url_first_validation_calibrated",
             "governing_threat_category": arb_result.threat_category,
-            "target_class": None,
-            "target_class_name": None,
+            "target_class": url_expl_res.get("target_class") if url_expl_res else url_pred,
+            "target_class_name": url_expl_res.get("target_class_name") if url_expl_res else None,
             "multimodal_explanation": None,
             "multimodal_explanation_note": (
-                "Multimodal visual-lexical SHAP explanations are not implemented. "
-                "Contained top features reflect standalone URL model lexical attributions only."
+                "Runtime SHAP is computed for the primary 20-feature URL model only; "
+                "visual and multimodal SHAP are not computed at runtime (available as offline artifacts)."
             ),
             "top_features": top_features,
             "url_model_explanation": url_expl_res,
@@ -605,13 +636,18 @@ def analyze_url(
         }
 
     elif arb_result.model_routing in ("url_model_fallback", "url_malware_preempted"):
-        # URL Model is governing: Explain the governing URL model prediction
-        if explainer is not None and arb_result.prediction is not None:
+        # URL Model is governing: Explain the URL model prediction even when borderline held for review
+        url_pred = (
+            arb_result.prediction
+            if arb_result.prediction is not None
+            else (arb_result.url_model_result.get("prediction") if arb_result.url_model_result else None)
+        )
+        if explainer is not None and url_pred is not None:
             try:
                 expl_res = explainer.explain(
                     features=url_features,
-                    prediction=arb_result.prediction,
-                    target_class=arb_result.prediction,
+                    prediction=url_pred,
+                    target_class=url_pred,
                 )
                 top_features = expl_res.get("top_features", [])
                 explanation_payload = expl_res
@@ -621,12 +657,14 @@ def analyze_url(
 
         if explanation_payload is None:
             explanation_payload = {
-                "status": "completed" if arb_result.prediction is not None else "unavailable",
+                "status": "completed" if url_pred is not None else "unavailable",
                 "top_features": top_features,
             }
+        explanation_payload["multimodal_shap_supported"] = False
         explanation_payload["explainer_model"] = "url_model"
-        explanation_payload["explains"] = "governing_prediction"
+        explanation_payload["explains"] = "governing_prediction" if arb_result.prediction is not None else "url_model_borderline"
         explanation_payload["governing_model"] = "url_model"
+        explanation_payload["decision_policy"] = "url_first_validation_calibrated"
         explanation_payload["governing_threat_category"] = arb_result.threat_category
         explanation_payload["multimodal_explanation"] = None
         explanation_payload["multi_model_telemetry"] = arb_result.to_telemetry_dict()

@@ -1,0 +1,330 @@
+{
+  "active_feature_version": "3.0-public-suffix-brand-aware",
+  "class_mappings": {
+    "url": {
+      "0": "legitimate",
+      "1": "phishing",
+      "2": "malware_distribution"
+    },
+    "visual": {
+      "0": "legitimate",
+      "1": "phishing"
+    },
+    "multimodal": {
+      "0": "legitimate",
+      "1": "phishing"
+    }
+  },
+  "validation_calibrated_results": {
+    "url_v3_val": {
+      "n": 12223,
+      "uncertain_review_rate": 0.0773,
+      "n_legit": 3666,
+      "legit_hard_threat_fpr": 0.0486,
+      "legit_review_rate": 0.1088,
+      "legit_clear_rate": 0.8426,
+      "n_phish": 5052,
+      "phishing_strict_recall": 0.8357,
+      "phishing_non_legit_recall": 0.9317,
+      "phishing_missed_as_legit_fnr": 0.0683,
+      "n_malware": 3505,
+      "malware_recall": 0.9755
+    },
+    "multimodal_v3_val": {
+      "n": 91,
+      "uncertain_review_rate": 0.2527,
+      "disagreement_review_count": 15,
+      "borderline_review_count": 8,
+      "n_legit": 49,
+      "legit_hard_threat_fpr": 0.102,
+      "legit_review_rate": 0.2653,
+      "legit_clear_rate": 0.6327,
+      "n_phish": 42,
+      "phishing_strict_recall": 0.6429,
+      "phishing_non_legit_recall": 0.881,
+      "phishing_missed_as_legit_fnr": 0.119
+    }
+  },
+  "non_independent_follow_up_results": {
+    "note": "Previously examined test/evaluation splits reported as non-independent follow-up metrics (thresholds were calibrated on validation splits only).",
+    "url_v3_test": {
+      "n": 12224,
+      "uncertain_review_rate": 0.0922,
+      "n_legit": 3666,
+      "legit_hard_threat_fpr": 0.0461,
+      "legit_review_rate": 0.1146,
+      "legit_clear_rate": 0.8393,
+      "n_phish": 5052,
+      "phishing_strict_recall": 0.7567,
+      "phishing_non_legit_recall": 0.8793,
+      "phishing_missed_as_legit_fnr": 0.1207,
+      "n_malware": 3506,
+      "malware_recall": 0.9538
+    },
+    "multimodal_v3_test": {
+      "n": 90,
+      "uncertain_review_rate": 0.2556,
+      "disagreement_review_count": 11,
+      "borderline_review_count": 12,
+      "n_legit": 48,
+      "legit_hard_threat_fpr": 0.0833,
+      "legit_review_rate": 0.25,
+      "legit_clear_rate": 0.6667,
+      "n_phish": 42,
+      "phishing_strict_recall": 0.619,
+      "phishing_non_legit_recall": 0.881,
+      "phishing_missed_as_legit_fnr": 0.119
+    },
+    "independent_eval_cohort": {
+      "n": 136,
+      "uncertain_review_rate": 0.1176,
+      "n_legit": 55,
+      "legit_hard_threat_fpr": 0.0364,
+      "legit_review_rate": 0.1636,
+      "legit_clear_rate": 0.8,
+      "n_phish": 51,
+      "phishing_strict_recall": 0.7647,
+      "phishing_non_legit_recall": 0.8824,
+      "phishing_missed_as_legit_fnr": 0.1176,
+      "n_malware": 30,
+      "malware_recall": 0.9667,
+      "source_file": "datasets/v3/independent_eval_cohort.csv"
+    }
+  },
+  "six_target_websites": [
+    {
+      "url": "https://www.google.com/",
+      "expected_label": "legitimate",
+      "url_only": {
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.053,
+        "ambiguity_flag": false,
+        "model_routing": "url_model_fallback",
+        "class_probabilities": {
+          "legitimate": 0.947,
+          "phishing": 0.053,
+          "malware_distribution": 0.0
+        },
+        "explainer_model": "url_model",
+        "top_shap_feature": "is_https"
+      },
+      "stored_multimodal": null
+    },
+    {
+      "url": "https://claude.ai/",
+      "expected_label": "legitimate",
+      "url_only": {
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.1256,
+        "ambiguity_flag": false,
+        "model_routing": "url_model_fallback",
+        "class_probabilities": {
+          "legitimate": 0.8744,
+          "phishing": 0.1256,
+          "malware_distribution": 0.0
+        },
+        "explainer_model": "url_model",
+        "top_shap_feature": "is_https"
+      },
+      "stored_multimodal": {
+        "stored_db_id": 37,
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.1256,
+        "ambiguity_flag": false,
+        "model_routing": "multimodal_full",
+        "class_probabilities": {
+          "legitimate": 0.8744,
+          "phishing": 0.1256,
+          "malware_distribution": 0.0
+        },
+        "visual_model_result": {
+          "status": "completed",
+          "prediction": 1,
+          "threat_category": "phishing",
+          "class_0_semantics": "legitimate",
+          "probabilities": {
+            "legitimate": 0.04,
+            "phishing": 0.96
+          },
+          "decision_margin": 0.46,
+          "ambiguous": false
+        },
+        "multimodal_model_result": {
+          "status": "completed",
+          "prediction": 1,
+          "threat_category": "phishing",
+          "class_0_semantics": "legitimate",
+          "probabilities": {
+            "legitimate": 0.2605,
+            "phishing": 0.7395
+          },
+          "decision_margin": 0.2395,
+          "ambiguous": false,
+          "malware_status": "not_scored",
+          "malware_note": "Not scored by the multimodal model"
+        },
+        "explainer_model": "url_model",
+        "multimodal_shap_supported": false
+      }
+    },
+    {
+      "url": "https://github.com/",
+      "expected_label": "legitimate",
+      "url_only": {
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.0,
+        "ambiguity_flag": false,
+        "model_routing": "url_model_fallback",
+        "class_probabilities": {
+          "legitimate": 1.0,
+          "phishing": 0.0,
+          "malware_distribution": 0.0
+        },
+        "explainer_model": "url_model",
+        "top_shap_feature": "is_https"
+      },
+      "stored_multimodal": null
+    },
+    {
+      "url": "https://www.wikipedia.org/",
+      "expected_label": "legitimate",
+      "url_only": {
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.1432,
+        "ambiguity_flag": false,
+        "model_routing": "url_model_fallback",
+        "class_probabilities": {
+          "legitimate": 0.8568,
+          "phishing": 0.1432,
+          "malware_distribution": 0.0
+        },
+        "explainer_model": "url_model",
+        "top_shap_feature": "is_https"
+      },
+      "stored_multimodal": {
+        "stored_db_id": 38,
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.1432,
+        "ambiguity_flag": false,
+        "model_routing": "multimodal_full",
+        "class_probabilities": {
+          "legitimate": 0.8568,
+          "phishing": 0.1432,
+          "malware_distribution": 0.0
+        },
+        "visual_model_result": {
+          "status": "completed",
+          "prediction": 1,
+          "threat_category": "phishing",
+          "class_0_semantics": "legitimate",
+          "probabilities": {
+            "legitimate": 0.15,
+            "phishing": 0.85
+          },
+          "decision_margin": 0.35,
+          "ambiguous": false
+        },
+        "multimodal_model_result": {
+          "status": "completed",
+          "prediction": 1,
+          "threat_category": "phishing",
+          "class_0_semantics": "legitimate",
+          "probabilities": {
+            "legitimate": 0.3684,
+            "phishing": 0.6316
+          },
+          "decision_margin": 0.1316,
+          "ambiguous": true,
+          "malware_status": "not_scored",
+          "malware_note": "Not scored by the multimodal model"
+        },
+        "explainer_model": "url_model",
+        "multimodal_shap_supported": false
+      }
+    },
+    {
+      "url": "https://www.microsoft.com/",
+      "expected_label": "legitimate",
+      "url_only": {
+        "prediction": 0,
+        "threat_category": "legitimate",
+        "risk_score": 0.105,
+        "ambiguity_flag": false,
+        "model_routing": "url_model_fallback",
+        "class_probabilities": {
+          "legitimate": 0.895,
+          "phishing": 0.105,
+          "malware_distribution": 0.0
+        },
+        "explainer_model": "url_model",
+        "top_shap_feature": "is_https"
+      },
+      "stored_multimodal": null
+    },
+    {
+      "url": "https://tbcpl.lol/",
+      "expected_label": "phishing",
+      "url_only": {
+        "prediction": null,
+        "threat_category": "unverified_candidate",
+        "risk_score": 0.4814,
+        "ambiguity_flag": true,
+        "model_routing": "url_model_fallback",
+        "class_probabilities": {
+          "legitimate": 0.5186,
+          "phishing": 0.4814,
+          "malware_distribution": 0.0
+        },
+        "explainer_model": "url_model",
+        "top_shap_feature": "is_https"
+      },
+      "stored_multimodal": {
+        "stored_db_id": 34,
+        "prediction": null,
+        "threat_category": "unverified_candidate",
+        "risk_score": 0.4814,
+        "ambiguity_flag": true,
+        "model_routing": "multimodal_full",
+        "class_probabilities": {
+          "legitimate": 0.5186,
+          "phishing": 0.4814,
+          "malware_distribution": 0.0
+        },
+        "visual_model_result": {
+          "status": "completed",
+          "prediction": 0,
+          "threat_category": "legitimate",
+          "class_0_semantics": "legitimate",
+          "probabilities": {
+            "legitimate": 0.67,
+            "phishing": 0.33
+          },
+          "decision_margin": 0.17,
+          "ambiguous": false
+        },
+        "multimodal_model_result": {
+          "status": "completed",
+          "prediction": 0,
+          "threat_category": "legitimate",
+          "class_0_semantics": "legitimate",
+          "probabilities": {
+            "legitimate": 0.7185,
+            "phishing": 0.2815
+          },
+          "decision_margin": 0.2185,
+          "ambiguous": false,
+          "malware_status": "not_scored",
+          "malware_note": "Not scored by the multimodal model"
+        },
+        "explainer_model": "url_model",
+        "multimodal_shap_supported": false
+      }
+    }
+  ]
+}

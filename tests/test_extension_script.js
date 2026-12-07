@@ -181,7 +181,7 @@ console.log("Test 5: Full Render - Legitimate (Class 0)");
   popup.renderResult(data, els);
 
   assert.strictEqual(els.threatCategoryEl.textContent, "Legitimate");
-  assert.strictEqual(els.statusEl.textContent, "Safe");
+  assert.strictEqual(els.statusEl.textContent, "Low Risk");
   assert.strictEqual(els.riskScoreEl.textContent, "2.0%");
   assert.strictEqual(els.threatCategoryEl.classList.contains("status-safe"), true);
   assert.strictEqual(els.statusEl.classList.contains("status-safe"), true);
@@ -474,11 +474,11 @@ console.log("Test 11: captureVisibleTabScreenshot - Fallback without chrome API"
 
     // Tri-model breakdown inspection
     assert.strictEqual(els.multiModelDetails.classList.contains("hidden"), false);
-    assert.strictEqual(els.subUrlStatus.textContent, "Evaluated");
+    assert.strictEqual(els.subUrlStatus.textContent, "Primary Classifier");
     assert.strictEqual(els.subUrlPred.textContent, "Legitimate");
-    assert.strictEqual(els.subMultiStatus.textContent, "Primary Arbiter");
+    assert.strictEqual(els.subMultiStatus.textContent, "Supporting");
     assert.strictEqual(els.subMultiPred.textContent, "Unverified Candidate");
-    assert.strictEqual(els.subVisStatus.textContent, "Auxiliary");
+    assert.strictEqual(els.subVisStatus.textContent, "Supporting");
     assert.strictEqual(els.subVisPred.textContent, "Unverified Candidate");
   }
 
@@ -517,7 +517,7 @@ console.log("Test 11: captureVisibleTabScreenshot - Fallback without chrome API"
     assert.strictEqual(els.threatCategoryEl.textContent, "Phishing");
     assert.strictEqual(els.modelRoutingEl.textContent, "URL Fallback (20 Feat)");
     assert.strictEqual(els.visualStatusEl.textContent, "Not Provided");
-    assert.strictEqual(els.subUrlStatus.textContent, "Evaluated");
+    assert.strictEqual(els.subUrlStatus.textContent, "Primary Classifier");
     assert.strictEqual(els.subMultiStatus.textContent, "Skipped");
   }
 
@@ -836,7 +836,7 @@ console.log("Test 11: captureVisibleTabScreenshot - Fallback without chrome API"
     assert.strictEqual(els.infoNotice.classList.contains("notice-warn"), true);
     assert.strictEqual(
       els.infoNotice.textContent,
-      "URL analysis detected phishing risk, but visual-multimodal analysis disagreed. Exercise caution before entering credentials."
+      "Cross-model disagreement detected between URL and visual-multimodal signals. Exercise caution before entering credentials."
     );
     assert.strictEqual(els.modelRoutingEl.textContent, "Disagreement Review");
     assert.strictEqual(els.probEls.legitLabel.textContent, "Candidate");

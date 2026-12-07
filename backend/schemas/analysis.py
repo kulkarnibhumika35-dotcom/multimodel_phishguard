@@ -123,16 +123,17 @@ class AnalysisResponse(BaseModel):
     """Response payload representing an analysis record.
 
     Probability Semantics:
-    - `class_probabilities`: Contains the native probability distribution of the active governing classifier:
-      * Multimodal full / disagreement review (2 classes): {"unverified_candidate": float, "phishing": float}
-      * URL fallback / preemption (3 classes): {"legitimate": float, "phishing": float, "malware_distribution": float}
+    - `class_probabilities`: Contains the native probability distribution of the governing primary classifier:
+      * URL-first (v3 bundle, malware preemption, or URL fallback):
+        {"legitimate": float, "phishing": float, "malware_distribution": float}
+      * Legacy binary multimodal fallback records:
+        {"unverified_candidate": float, "phishing": float}
       * Model unavailable: None
-      * INVARIANT: "unverified_candidate" is NEVER duplicated into "legitimate".
-      * INVARIANT: URL model's full 3-class distribution is always preserved in `url_model_result`.
-    - `threat_category`: Authoritative final classification.
-    - `explanation`: Detailed SHAP explanations. Explicitly tagged with `explainer_model`.
-      When `model_routing` is `"multimodal_full"` or `"multimodal_disagreement_review"`, indicates
-      that multimodal SHAP is not implemented and contained top features reflect URL-model lexical attributions only.
+    - `threat_category`: Authoritative final classification ("legitimate", "unverified_candidate",
+      "suspicious_model_disagreement", "phishing", or "malware_distribution"). Model-predicted
+      "legitimate" reflects low predicted risk, not independent safety verification.
+    - `explanation`: Detailed runtime SHAP explanations explicitly tagged with `explainer_model="url_model"`.
+      Multimodal runtime SHAP is not implemented; visual and multimodal SHAP exist as offline artifacts.
     """
 
     id: int

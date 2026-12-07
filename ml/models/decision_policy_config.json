@@ -1,0 +1,17 @@
+{
+  "policy_name": "url_first_validation_calibrated",
+  "calibrated_on": [
+    "datasets/v3/url_v3_val.csv",
+    "datasets/v3/multimodal_v3_val.csv"
+  ],
+  "thresholds": {
+    "malware_threshold": 0.5,
+    "url_clear_legit_threshold": 0.65,
+    "url_high_phishing_threshold": 0.7,
+    "supporting_mm_override_threshold": 0.75,
+    "supporting_vis_disagree_threshold": 0.5,
+    "supporting_mm_confirm_floor": 0.25,
+    "supporting_mm_borderline_refute_floor": 0.35
+  },
+  "class_semantics_note": "v3 binary visual and multimodal models use {0: 'legitimate', 1: 'phishing'}; legacy v1 models used {0: 'unverified_candidate', 1: 'phishing'}. Model-predicted legitimacy is never treated as independent safety verification; borderline URL predictions resolve as 'unverified_candidate'."
+}

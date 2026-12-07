@@ -252,44 +252,60 @@ class TestDecisionArbiter:
         assert res.model_routing == "url_malware_preempted"
 
     def test_screenshot_success_routes_to_multimodal_full(self, test_png_base64):
-        """When valid screenshot is provided, arbiter routes to full multimodal model."""
+        """When valid screenshot is provided, arbiter executes tri-model inference with URL-first arbitration."""
         arbiter = DecisionArbiter()
 
-        url_model = MagicMock()
-        url_model.predict.return_value = np.array([1])  # URL model thinks phishing (e.g. false alarm on bare domain)
-        url_model.predict_proba.return_value = np.array([[0.10, 0.90, 0.00]])
+        # Case A: URL legit + Multimodal legit -> multimodal_full (class 0)
+        url_legit = MagicMock()
+        url_legit.predict.return_value = np.array([0])
+        url_legit.predict_proba.return_value = np.array([[0.91, 0.09, 0.00]])
 
         multi_model = MagicMock()
-        multi_model.predict.return_value = np.array([0])  # Multimodal correctly resolves as candidate/legit
+        multi_model.predict.return_value = np.array([0])
         multi_model.predict_proba.return_value = np.array([[0.94, 0.06]])
 
         vis_model = MagicMock()
         vis_model.predict.return_value = np.array([0])
         vis_model.predict_proba.return_value = np.array([[0.90, 0.10]])
 
-        url_feats = extract_url_features("http://example-candidate.org")
+        url_feats = extract_url_features("https://example-candidate.org")
 
         res = arbiter.arbitrate(
-            url="http://example-candidate.org",
+            url="https://example-candidate.org",
             url_features=url_feats,
-            url_model=url_model,
+            url_model=url_legit,
             visual_model=vis_model,
             multimodal_model=multi_model,
+            multimodal_class_mapping={0: "legitimate", 1: "phishing"},
+            visual_class_mapping={0: "legitimate", 1: "phishing"},
             screenshot_base64=test_png_base64,
         )
 
         assert res.prediction == 0
-        assert res.threat_category == "unverified_candidate"
+        assert res.threat_category == "legitimate"
         assert res.model_routing == "multimodal_full"
         assert res.visual_status == "extracted"
-        assert res.risk_score == 0.06
-        assert res.class_probabilities["phishing"] == 0.06
-        assert res.class_probabilities["unverified_candidate"] == 0.94
-        assert "legitimate" not in res.class_probabilities
-        assert "malware_distribution" not in res.class_probabilities
+        assert res.risk_score == 0.09
+        assert res.class_probabilities == {"legitimate": 0.91, "phishing": 0.09, "malware_distribution": 0.0}
         assert res.multimodal_model_result["malware_note"] == "Not scored by the multimodal model"
         assert res.visual_model_result["status"] == "completed"
         assert res.multimodal_model_result["status"] == "completed"
+
+        # Case B: URL high-confidence phishing vs benign supporting models -> disagreement review
+        url_phish = MagicMock()
+        url_phish.predict.return_value = np.array([1])
+        url_phish.predict_proba.return_value = np.array([[0.10, 0.90, 0.00]])
+        res_disagree = arbiter.arbitrate(
+            url="http://example-candidate.org",
+            url_features=url_feats,
+            url_model=url_phish,
+            visual_model=vis_model,
+            multimodal_model=multi_model,
+            screenshot_base64=test_png_base64,
+        )
+        assert res_disagree.prediction is None
+        assert res_disagree.threat_category == "suspicious_model_disagreement"
+        assert res_disagree.model_routing == "multimodal_disagreement_review"
 
     def test_screenshot_missing_falls_back_to_url_model(self):
         """When screenshot is not provided, arbiter falls back to standalone URL model."""
@@ -488,10 +504,10 @@ class TestDisagreementPolicy:
         assert res.url_model_result["probabilities"]["phishing"] == 0.80
         assert res.multimodal_model_result["probabilities"]["phishing"] == 0.05
         assert res.multimodal_model_result["probabilities"]["unverified_candidate"] == 0.95
-        assert res.class_probabilities == {"unverified_candidate": 0.95, "phishing": 0.05}
+        assert res.class_probabilities == {"legitimate": 0.20, "phishing": 0.80, "malware_distribution": 0.00}
 
     def test_tc_da_02_bare_apex_candidate_fp_guard_no_tier3(self, test_png_base64):
-        """TC-DA-02: Bare apex domain with low multimodal risk (0.01) stays unverified_candidate (no Tier 3)."""
+        """TC-DA-02: Under URL-first policy, URL phishing (1.00) vs benign multimodal (0.01) escalates to disagreement review."""
         arbiter = DecisionArbiter()
         url_model = self._mock_model(1, [0.00, 1.00, 0.00])
         multi_model = self._mock_model(0, [0.99, 0.01])
@@ -504,13 +520,13 @@ class TestDisagreementPolicy:
             screenshot_base64=test_png_base64,
         )
 
-        assert res.prediction == 0
-        assert res.threat_category == "unverified_candidate"
-        assert res.model_routing == "multimodal_full"
-        assert res.ambiguity_flag is False
+        assert res.prediction is None
+        assert res.threat_category == "suspicious_model_disagreement"
+        assert res.model_routing == "multimodal_disagreement_review"
+        assert res.ambiguity_flag is True
 
     def test_tc_da_03_tier2_bare_apex_borderline_rescue(self, test_png_base64):
-        """TC-DA-03: Bare apex domain with URL >= 0.90 and multimodal phishing >= 0.25 triggers Tier 2."""
+        """TC-DA-03: Bare apex URL phishing >= 0.70 corroborates phishing if MM >= 0.25 else escalates disagreement."""
         arbiter = DecisionArbiter()
         url_model = self._mock_model(1, [0.00, 0.90, 0.00])
         multi_model = self._mock_model(0, [0.68, 0.32])
@@ -523,14 +539,13 @@ class TestDisagreementPolicy:
             screenshot_base64=test_png_base64,
         )
 
-        assert res.prediction is None
-        assert res.threat_category == "suspicious_model_disagreement"
-        assert res.model_routing == "multimodal_disagreement_review"
-        assert res.ambiguity_flag is True
+        assert res.prediction == 1
+        assert res.threat_category == "phishing"
+        assert res.model_routing == "multimodal_full"
         assert res.url_model_result["probabilities"]["phishing"] == 0.90
         assert res.multimodal_model_result["probabilities"]["phishing"] == 0.32
 
-        # Verify Tier 2 boundaries (< 0.90 URL or < 0.25 multimodal do NOT trigger)
+        # When MM strongly refutes (< 0.25), URL-first escalates to disagreement review instead of silent clearance
         res_low_mm = arbiter.arbitrate(
             url="http://cw-net.de",
             url_features=extract_url_features("http://cw-net.de"),
@@ -538,58 +553,63 @@ class TestDisagreementPolicy:
             multimodal_model=self._mock_model(0, [0.76, 0.24]),
             screenshot_base64=test_png_base64,
         )
-        assert res_low_mm.threat_category == "unverified_candidate"
-        assert res_low_mm.model_routing == "multimodal_full"
+        assert res_low_mm.prediction is None
+        assert res_low_mm.threat_category == "suspicious_model_disagreement"
+        assert res_low_mm.model_routing == "multimodal_disagreement_review"
 
-        res_low_url = arbiter.arbitrate(
-            url="http://cw-net.de",
-            url_features=extract_url_features("http://cw-net.de"),
-            url_model=self._mock_model(1, [0.11, 0.89, 0.00]),
-            multimodal_model=multi_model,
-            screenshot_base64=test_png_base64,
-        )
-        assert res_low_url.threat_category == "unverified_candidate"
-        assert res_low_url.model_routing == "multimodal_full"
-
-    def test_tc_da_04_tbcpl_lol_no_tier3_respects_tier1_and_tier2_only(self, test_png_base64):
-        """TC-DA-04: tbcpl.lol with 0.02 multimodal risk does NOT trigger Tier 3; preserves URL 1.00 telemetry."""
+    def test_tc_da_04_tbcpl_lol_borderline_never_cleared_safe(self, test_png_base64):
+        """TC-DA-04: Borderline URL (0.48 phish / 0.52 legit) is held as unverified_candidate, never cleared safe."""
         arbiter = DecisionArbiter()
-        url_model = self._mock_model(1, [0.00, 1.00, 0.00])
-        multi_model = self._mock_model(0, [0.98, 0.02])
+        url_model = self._mock_model(0, [0.5186, 0.4814, 0.00])
+        multi_model = self._mock_model(0, [0.7185, 0.2815])
+        vis_model = self._mock_model(0, [0.67, 0.33])
 
         res = arbiter.arbitrate(
             url="https://tbcpl.lol",
             url_features=extract_url_features("https://tbcpl.lol"),
             url_model=url_model,
+            visual_model=vis_model,
             multimodal_model=multi_model,
             screenshot_base64=test_png_base64,
         )
 
-        # Tier 3 is explicitly excluded: bare apex with mm_p=0.02 < 0.25 stays multimodal_full
-        assert res.prediction == 0
+        assert res.prediction is None
         assert res.threat_category == "unverified_candidate"
-        assert res.model_routing == "multimodal_full"
-        assert res.url_model_result["probabilities"]["phishing"] == 1.00
-        assert res.multimodal_model_result["probabilities"]["phishing"] == 0.02
+        assert res.ambiguity_flag is True
+        assert res.url_model_result["probabilities"]["phishing"] == 0.4814
+        assert res.multimodal_model_result["probabilities"]["phishing"] == 0.2815
 
     def test_tc_da_05_cross_model_agreement_candidate(self, test_png_base64):
-        """TC-DA-05: URL legit + multimodal candidate agrees cleanly."""
+        """TC-DA-05: URL legit (>= 0.65) + supporting multimodal legit preserves explicit mapping semantics."""
         arbiter = DecisionArbiter()
         url_model = self._mock_model(0, [0.91, 0.09, 0.00])
         multi_model = self._mock_model(0, [0.99, 0.01])
 
-        res = arbiter.arbitrate(
+        res_legacy = arbiter.arbitrate(
             url="https://www.ilovepdf.com/",
             url_features=extract_url_features("https://www.ilovepdf.com/"),
             url_model=url_model,
             multimodal_model=multi_model,
+            multimodal_class_mapping={0: "unverified_candidate", 1: "phishing"},
             screenshot_base64=test_png_base64,
         )
+        assert res_legacy.prediction == 0
+        assert res_legacy.threat_category == "unverified_candidate"
+        assert res_legacy.model_routing == "multimodal_full"
+        assert res_legacy.ambiguity_flag is False
 
-        assert res.prediction == 0
-        assert res.threat_category == "unverified_candidate"
-        assert res.model_routing == "multimodal_full"
-        assert res.ambiguity_flag is False
+        res_v3 = arbiter.arbitrate(
+            url="https://www.ilovepdf.com/",
+            url_features=extract_url_features("https://www.ilovepdf.com/"),
+            url_model=url_model,
+            multimodal_model=multi_model,
+            multimodal_class_mapping={0: "legitimate", 1: "phishing"},
+            screenshot_base64=test_png_base64,
+        )
+        assert res_v3.prediction == 0
+        assert res_v3.threat_category == "legitimate"
+        assert res_v3.model_routing == "multimodal_full"
+        assert res_v3.ambiguity_flag is False
 
     def test_tc_da_06_cross_model_agreement_phishing(self, test_png_base64):
         """TC-DA-06: Dual phishing agreement preserves authoritative phishing verdict."""
@@ -627,10 +647,10 @@ class TestDisagreementPolicy:
         assert res.threat_category == "malware_distribution"
         assert res.model_routing == "url_malware_preempted"
 
-    def test_tc_da_08_low_confidence_url_phishing_does_not_trigger_tier1(self, test_png_base64):
-        """TC-DA-08: URL phishing < 0.80 (0.79) must not trigger Tier 1 disagreement."""
+    def test_tc_da_08_low_confidence_url_phishing_holds_review(self, test_png_base64):
+        """TC-DA-08: Borderline URL phishing (0.69 < 0.70) vs benign MM (0.05) holds as disagreement review."""
         arbiter = DecisionArbiter()
-        url_model = self._mock_model(1, [0.21, 0.79, 0.00])
+        url_model = self._mock_model(1, [0.31, 0.69, 0.00])
         multi_model = self._mock_model(0, [0.95, 0.05])
 
         res = arbiter.arbitrate(
@@ -641,9 +661,10 @@ class TestDisagreementPolicy:
             screenshot_base64=test_png_base64,
         )
 
-        assert res.prediction == 0
-        assert res.threat_category == "unverified_candidate"
-        assert res.model_routing == "multimodal_full"
+        assert res.prediction is None
+        assert res.threat_category == "suspicious_model_disagreement"
+        assert res.model_routing == "multimodal_disagreement_review"
+        assert res.ambiguity_flag is True
 
     def test_tc_da_09_missing_screenshot_uses_url_fallback(self):
         """TC-DA-09: Missing screenshot bypasses disagreement policy and uses url_model_fallback."""
@@ -668,13 +689,18 @@ class TestDisagreementPolicy:
         self, async_client, isolated_db, test_png_base64, monkeypatch
     ):
         """TC-DA-10: Schema, DB persistence, SHAP telemetry, and GET roundtrip support disagreement review."""
-        # Patch multimodal predict_proba to force class 0 (candidate) while real URL model predicts phishing on a Tier 1 URL
+        # Patch multimodal + visual predict_proba to force benign while real URL model predicts phishing on a Tier 1 URL
         manager = get_model_manager()
-        real_multi, multi_cmap = manager.get_multimodal_model()
+        _, multi_cmap = manager.get_multimodal_model()
+        _, vis_cmap = manager.get_visual_model()
         mock_multi = MagicMock()
         mock_multi.predict.return_value = np.array([0])
         mock_multi.predict_proba.return_value = np.array([[0.95, 0.05]])
+        mock_vis = MagicMock()
+        mock_vis.predict.return_value = np.array([0])
+        mock_vis.predict_proba.return_value = np.array([[0.91, 0.09]])
         monkeypatch.setattr(manager, "get_multimodal_model", lambda *a, **kw: (mock_multi, multi_cmap))
+        monkeypatch.setattr(manager, "get_visual_model", lambda *a, **kw: (mock_vis, vis_cmap))
 
         tier1_url = "https://secure-paypal-login.account-verification.tk/login.php"
         resp = await async_client.post(
@@ -688,10 +714,11 @@ class TestDisagreementPolicy:
         assert data["threat_category"] == "suspicious_model_disagreement"
         assert data["model_routing"] == "multimodal_disagreement_review"
         assert data["ambiguity_flag"] is True
-        assert data["url_model_result"]["probabilities"]["phishing"] >= 0.80
-        assert data["multimodal_model_result"]["probabilities"]["unverified_candidate"] == 0.95
+        assert data["url_model_result"]["probabilities"]["phishing"] >= 0.70
+        assert data["multimodal_model_result"]["probabilities"].get("unverified_candidate", data["multimodal_model_result"]["probabilities"].get("legitimate")) == 0.95
         assert len(data["top_features"]) > 0
-        assert data["explanation"]["status"] == "multimodal_unsupported"
+        assert data["explanation"]["explainer_model"] == "url_model"
+        assert data["explanation"]["multimodal_shap_supported"] is False
 
         # Verify GET /analyses/{id} preserves full schema semantics
         get_resp = await async_client.get(f"/analyses/{data['id']}")

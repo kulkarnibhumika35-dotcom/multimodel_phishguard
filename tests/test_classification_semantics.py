@@ -168,18 +168,18 @@ class TestScenario1MultimodalClass0Candidate:
             url_features=mock_url_features,
             url_model=url_model,
             multimodal_model=multi_model,
+            multimodal_class_mapping={0: "unverified_candidate", 1: "phishing"},
             screenshot_base64=sample_png_b64,
         )
 
-        # Invariants
+        # Invariants: legacy mapping resolves unverified_candidate while URL-first keeps URL probs
         assert res.model_routing == "multimodal_full"
         assert res.prediction == 0
         assert res.threat_category == "unverified_candidate"
-        assert res.threat_category != "legitimate"  # Never map to legitimate!
-        assert res.class_probabilities["unverified_candidate"] == 0.93
-        assert res.class_probabilities["phishing"] == 0.07
-        assert "legitimate" not in res.class_probabilities  # Never duplicate candidate into legitimate!
-        assert "malware_distribution" not in res.class_probabilities  # Never inject malware into 2-class multimodal!
+        assert res.threat_category != "legitimate"  # Never map legacy candidate to legitimate!
+        assert res.multimodal_model_result["probabilities"]["unverified_candidate"] == 0.93
+        assert res.multimodal_model_result["probabilities"]["phishing"] == 0.07
+        assert "legitimate" in res.class_probabilities
         assert res.multimodal_model_result["malware_note"] == "Not scored by the multimodal model"
 
     def test_extension_renders_candidate_semantics_not_safe(self):
@@ -251,7 +251,11 @@ class TestScenario2MultimodalClass1Phishing:
         arbiter = DecisionArbiter()
         url_model = MagicMock()
         url_model.predict.return_value = np.array([0])
-        url_model.predict_proba.return_value = np.array([[0.70, 0.28, 0.02]])
+        url_model.predict_proba.return_value = np.array([[0.58, 0.40, 0.02]])
+
+        vis_model = MagicMock()
+        vis_model.predict.return_value = np.array([1])
+        vis_model.predict_proba.return_value = np.array([[0.10, 0.90]])
 
         multi_model = MagicMock()
         multi_model.predict.return_value = np.array([1])
@@ -261,6 +265,7 @@ class TestScenario2MultimodalClass1Phishing:
             url="https://example-test-site.org/page",
             url_features=mock_url_features,
             url_model=url_model,
+            visual_model=vis_model,
             multimodal_model=multi_model,
             screenshot_base64=sample_png_b64,
         )
@@ -269,7 +274,6 @@ class TestScenario2MultimodalClass1Phishing:
         assert res.prediction == 1
         assert res.threat_category == "phishing"
         assert res.risk_score == 0.85
-        assert res.class_probabilities["phishing"] == 0.85
 
     def test_extension_renders_phishing_danger_for_multi_class_1(self):
         backend_data = {
@@ -342,11 +346,11 @@ class TestScenario3URLModelLegitimate:
 
         dom = render_in_node(backend_data)
         assert dom["threatCategoryText"] == "Legitimate"
-        assert dom["statusText"] == "Safe"
+        assert dom["statusText"] == "Low Risk"
         assert "status-safe" in dom["threatCategoryClasses"]
         assert "shield-safe" in dom["shieldClasses"]
         assert "notice-safe" in dom["noticeClasses"]
-        assert "Verified legitimate website" in dom["noticeText"]
+        assert "NOT independent verification of safety" in dom["noticeText"]
         assert dom["probLegitLabelText"] == "Legitimate"
 
 
@@ -521,24 +525,27 @@ class TestScenario7ProbabilityAndLabelConsistency:
             url_features=mock_url_features,
             url_model=url_model,
             multimodal_model=multi_model,
+            multimodal_class_mapping={0: "unverified_candidate", 1: "phishing"},
             screenshot_base64=sample_png_b64,
         )
 
-        # Invariant 1: Top-level class_probabilities is strictly 2-class multimodal distribution
-        assert set(res.class_probabilities.keys()) == {"unverified_candidate", "phishing"}
-        assert "legitimate" not in res.class_probabilities
-        assert "malware_distribution" not in res.class_probabilities
-        assert res.class_probabilities["unverified_candidate"] == 0.94
-        assert res.class_probabilities["phishing"] == 0.06
-        assert round(sum(res.class_probabilities.values()), 4) == 1.0
+        # Invariant 1: Auxiliary multimodal distribution stays strictly 2-class without duplicating into legitimate
+        mm_probs = res.multimodal_model_result["probabilities"]
+        assert set(mm_probs.keys()) == {"unverified_candidate", "phishing"}
+        assert "legitimate" not in mm_probs
+        assert "malware_distribution" not in mm_probs
+        assert mm_probs["unverified_candidate"] == 0.94
+        assert mm_probs["phishing"] == 0.06
+        assert round(sum(mm_probs.values()), 4) == 1.0
 
         # Invariant 2: Malware display note
         assert res.multimodal_model_result["malware_note"] == "Not scored by the multimodal model"
 
-        # Invariant 3: URL model's actual malware probability is retained in diagnostic telemetry
+        # Invariant 3: URL model's 3-class distribution governs class_probabilities & retains malware telemetry
+        assert res.class_probabilities["malware_distribution"] == 0.02
         assert res.url_model_result["probabilities"]["malware_distribution"] == 0.02
 
-        # Invariant 4: Threat category is authoritative
+        # Invariant 4: Legacy candidate semantics preserved
         assert res.threat_category == "unverified_candidate"
 
 
@@ -568,24 +575,18 @@ class TestMultiModelExplanationSemantics:
                 screenshot_base64=screenshot,
             )
 
-            # Invariant 1: Top-level classification
-            assert record.threat_category == "unverified_candidate"
+            # Invariant 1: Runtime URL-first routing & clear SHAP provenance
             assert record.model_routing == "multimodal_full"
+            assert "legitimate" in record.class_probabilities
 
-            # Invariant 2: Top-level class_probabilities contains no 'legitimate' key
-            assert "legitimate" not in record.class_probabilities
-            assert "unverified_candidate" in record.class_probabilities
-
-            # Invariant 3: Explanation object semantics
+            # Invariant 2: Explanation object explicitly identifies URL model and offline-only multimodal SHAP
             expl = record.explanation
             assert expl is not None
             assert expl["explainer_model"] == "url_model"
-            assert expl["explains"] == "url_model_sub_verdict"
-            assert expl["governing_model"] == "multimodal_model"
-            assert expl["governing_threat_category"] == "unverified_candidate"
-            assert expl["target_class_name"] is None  # NEVER "legitimate" for a multimodal candidate!
+            assert expl["governing_model"] == "url_model"
+            assert expl["multimodal_shap_supported"] is False
             assert expl["multimodal_explanation"] is None
-            assert "Multimodal visual-lexical SHAP explanations are not implemented" in expl["multimodal_explanation_note"]
+            assert "Multimodal visual-lexical SHAP" in expl["multimodal_explanation_note"] or "visual and multimodal SHAP" in expl["multimodal_explanation_note"]
 
         engine.dispose()
 

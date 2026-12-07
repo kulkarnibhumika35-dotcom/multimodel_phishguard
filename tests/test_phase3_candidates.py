@@ -146,3 +146,55 @@ class TestPhase3CandidateCompatibility:
         assert "screenshot_base64" in popup_js
         assert "Screenshot captured for visual analysis" in popup_js or "Screenshot captured for visual analysis" in popup_html
         assert "screenshot-preview" in popup_html
+
+    def test_weak_visual_noise_does_not_override_clear_url_legit(self):
+        from unittest.mock import MagicMock
+        from backend.services.decision_arbiter import DecisionArbiter
+        from ml.features.url_features import extract_url_features
+
+        arbiter = DecisionArbiter()
+        url_model = MagicMock()
+        url_model.predict.return_value = np.array([0])
+        url_model.predict_proba.return_value = np.array([[0.85, 0.15, 0.00]])
+
+        # Simulate sparse benign page visual/multimodal noise below dual override (MM=0.7395 < 0.75)
+        vis_model = MagicMock()
+        vis_model.predict.return_value = np.array([1])
+        vis_model.predict_proba.return_value = np.array([[0.04, 0.96]])
+        mm_model = MagicMock()
+        mm_model.predict.return_value = np.array([1])
+        mm_model.predict_proba.return_value = np.array([[0.2605, 0.7395]])
+
+        res = arbiter.arbitrate(
+            url="https://claude.ai/",
+            url_features=extract_url_features("https://claude.ai/", feature_version=URL_FEATURE_VERSION_V3),
+            url_model=url_model,
+            visual_model=vis_model,
+            visual_class_mapping={0: "legitimate", 1: "phishing"},
+            multimodal_model=mm_model,
+            multimodal_class_mapping={0: "legitimate", 1: "phishing"},
+            screenshot_base64=_make_sample_png_base64(),
+        )
+        assert res.prediction == 0
+        assert res.threat_category == "legitimate"
+        assert res.model_routing == "multimodal_full"
+
+    def test_url_only_borderline_never_cleared_safe(self):
+        from unittest.mock import MagicMock
+        from backend.services.decision_arbiter import DecisionArbiter
+        from ml.features.url_features import extract_url_features
+
+        arbiter = DecisionArbiter()
+        url_model = MagicMock()
+        url_model.predict.return_value = np.array([0])
+        url_model.predict_proba.return_value = np.array([[0.52, 0.48, 0.00]])
+
+        res = arbiter.arbitrate(
+            url="https://borderline-domain.example/",
+            url_features=extract_url_features("https://borderline-domain.example/", feature_version=URL_FEATURE_VERSION_V3),
+            url_model=url_model,
+            screenshot_base64=None,
+        )
+        assert res.prediction is None
+        assert res.threat_category == "unverified_candidate"
+        assert res.ambiguity_flag is True
